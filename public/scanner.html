@@ -7,126 +7,176 @@
   <meta name="description" content="Barcode scanner kiosk for employee attendance."/>
   <link rel="stylesheet" href="/css/style.css"/>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <style>
-    body { background: #000; color: #fff; margin: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; font-family: 'Inter', monospace; }
+    body { background: #0f172a; color: #fff; margin: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; font-family: 'Inter', sans-serif; }
     
-    /* CCTV HUD Overlay */
+    /* Sleek Header */
+    .app-header {
+      padding: 1.5rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+    }
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      background: #3b82f6;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Video Container */
     #reader-container { flex: 1; position: relative; display: flex; justify-content: center; align-items: center; background: #000; overflow: hidden; }
-    #reader { width: 100%; height: 100%; border: none; }
-    #reader video { object-fit: cover !important; width: 100% !important; height: 100% !important; opacity: 0.85; filter: contrast(1.1) saturate(1.2); }
-    #reader__scan_region { background: transparent !important; }
     
-    /* Hide the default html5-qrcode UI elements */
-    #reader__dashboard_section_csr, #reader__dashboard_section_swaplink { display: none !important; }
+    #video-element { 
+      width: 100%; height: 100%; 
+      object-fit: cover; 
+      opacity: 0.95; 
+      display: block;
+    }
 
-    /* Modern CCTV UI Elements */
-    .cctv-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 10; padding: 2rem; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; }
-    
-    .cctv-header { display: flex; justify-content: space-between; align-items: flex-start; }
-    .rec-indicator { display: flex; align-items: center; gap: 0.5rem; color: #ef4444; font-weight: 700; font-size: 1.2rem; letter-spacing: 2px; text-shadow: 0 0 10px rgba(239, 68, 68, 0.5); }
-    .rec-dot { width: 12px; height: 12px; background: #ef4444; border-radius: 50%; animation: blink 1s infinite; box-shadow: 0 0 10px #ef4444; }
-    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    /* Guide Removed - The scanner genuinely scans the entire screen */
 
-    .cctv-time { font-size: 1.2rem; color: #22d3ee; text-shadow: 0 0 10px rgba(34, 211, 238, 0.5); text-align: right; }
-    .cctv-system { font-size: 0.85rem; color: #94a3b8; margin-top: 0.25rem; }
+    /* Status indicator */
+    .scan-status {
+      position: absolute;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 0.75rem 1.5rem;
+      border-radius: 12px;
+      font-size: 0.875rem;
+      color: #cbd5e1;
+      font-weight: 500;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5);
+    }
+    .scan-status .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #3b82f6;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+      70% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+    }
 
-    /* Edge Tracking Brackets */
-    .bracket { position: absolute; width: 60px; height: 60px; border: 3px solid rgba(255, 255, 255, 0.4); transition: border-color 0.3s, transform 0.3s; }
-    .bracket.tl { top: 15%; left: 10%; border-right: none; border-bottom: none; }
-    .bracket.tr { top: 15%; right: 10%; border-left: none; border-bottom: none; }
-    .bracket.bl { bottom: 15%; left: 10%; border-right: none; border-top: none; }
-    .bracket.br { bottom: 15%; right: 10%; border-left: none; border-top: none; }
-
-    /* Crosshairs */
-    .crosshair-v { position: absolute; left: 50%; top: 25%; bottom: 25%; width: 1px; background: rgba(255,255,255,0.15); transform: translateX(-50%); }
-    .crosshair-h { position: absolute; top: 50%; left: 25%; right: 25%; height: 1px; background: rgba(255,255,255,0.15); transform: translateY(-50%); }
-    .center-target { position: absolute; top: 50%; left: 50%; width: 20px; height: 20px; border: 1px solid rgba(22, 211, 238, 0.5); transform: translate(-50%, -50%); border-radius: 50%; }
-
-    /* Success State */
-    .cctv-overlay.success .bracket { border-color: #10b981; transform: scale(0.95); box-shadow: inset 0 0 20px rgba(16, 185, 129, 0.2); }
-    .cctv-overlay.success .center-target { background: rgba(16, 185, 129, 0.4); border-color: #10b981; }
-
-    /* Modal Styles (Kept largely the same, optimized for overlay) */
-    .kiosk-modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.9); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; pointer-events: none; transition: 0.3s; backdrop-filter: blur(8px); }
+    /* Clean Modal */
+    .kiosk-modal-overlay { 
+      position: fixed; inset: 0; 
+      background: rgba(15, 23, 42, 0.85); 
+      display: flex; align-items: center; justify-content: center; 
+      z-index: 100; opacity: 0; pointer-events: none; 
+      transition: opacity 0.2s ease; 
+      backdrop-filter: blur(8px); 
+    }
     .kiosk-modal-overlay.active { opacity: 1; pointer-events: all; }
-    .kiosk-card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 2.5rem; width: 90%; max-width: 420px; text-align: center; color: #fff; transform: translateY(20px); transition: 0.4s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); }
+    
+    .kiosk-card { 
+      background: #fff; 
+      color: #0f172a;
+      border-radius: 24px; padding: 2.5rem; width: 90%; max-width: 420px; 
+      text-align: center; 
+      transform: translateY(20px); 
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); 
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); 
+    }
     .kiosk-modal-overlay.active .kiosk-card { transform: translateY(0); }
     
-    .emp-avatar { width: 80px; height: 80px; margin: 0 auto 1rem; background: #334155; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 4px solid #475569; overflow: hidden; }
-    .emp-name { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.25rem; font-family: 'Inter', sans-serif; }
-    .emp-role { color: #94a3b8; font-size: 0.95rem; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2rem; font-family: 'Inter', sans-serif;}
+    .emp-avatar { width: 80px; height: 80px; margin: 0 auto 1.25rem; background: #f1f5f9; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid #e2e8f0; }
+    .emp-name { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.25rem; color: #0f172a; letter-spacing: -0.5px; }
+    .emp-role { color: #64748b; font-size: 0.875rem; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2rem; }
     
-    .kiosk-actions { display: grid; gap: 1rem; }
-    .btn-massive { padding: 1.25rem; font-size: 1.25rem; font-weight: 600; text-transform: uppercase; border-radius: 12px; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 0.5rem; font-family: 'Inter', sans-serif;}
-    .btn-green { background: #10b981; color: #fff; border: none; cursor: pointer; }
-    .btn-green:hover { background: #059669; transform: translateY(-2px); }
-    .btn-orange { background: #f97316; color: #fff; border: none; cursor: pointer; }
-    .btn-orange:hover { background: #ea580c; transform: translateY(-2px); }
+    .kiosk-actions { display: grid; gap: 0.75rem; }
+    .btn-massive { padding: 1rem 1.5rem; font-size: 1rem; font-weight: 600; border-radius: 12px; transition: background 0.2s; display: flex; align-items: center; justify-content: center; gap: 0.5rem; font-family: inherit; cursor: pointer; border: none; }
+    .btn-green { background: #10b981; color: #fff; }
+    .btn-green:hover { background: #059669; }
+    .btn-orange { background: #f97316; color: #fff; }
+    .btn-orange:hover { background: #ea580c; }
+    .btn-cancel { background: #f1f5f9; color: #64748b; }
+    .btn-cancel:hover { background: #e2e8f0; color: #334155; }
 
-    .result-view { display: none; }
-    .action-view { display: block; }
-    .result-icon { width: 64px; height: 64px; border-radius: 50%; background: rgba(16, 185, 129, 0.2); color: #10b981; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; border: 2px solid #10b981; }
-    .result-icon.error { background: rgba(239, 68, 68, 0.2); color: #ef4444; border-color: #ef4444; }
+    .result-icon { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; }
+    .result-icon.ok { background: #ecfdf5; color: #10b981; }
+    .result-icon.err { background: #fef2f2; color: #ef4444; }
+    #result-title { font-size: 1.5rem; margin-bottom: 0.5rem; font-weight: 700; color: #0f172a;}
+    #result-message { color: #64748b; font-size: 0.9rem; line-height: 1.5; margin-bottom: 2rem; }
+    .btn-next { background: #3b82f6; color: #fff; width: 100%; border: none; }
+    .btn-next:hover { background: #2563eb; }
 
-    /* Exit Button */
-    .exit-btn { position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%); z-index: 20; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 0.75rem 1.5rem; border-radius: 8px; cursor: pointer; font-family: 'Inter', sans-serif; backdrop-filter: blur(4px); display: flex; gap: 0.5rem; align-items: center; text-decoration: none; transition: 0.2s; }
-    .exit-btn:hover { background: rgba(255,255,255,0.2); }
+    .btn-exit { display: flex; align-items: center; gap: 0.5rem; color: #94a3b8; text-decoration: none; font-size: 0.875rem; font-weight: 500; transition: color 0.2s; }
+    .btn-exit:hover { color: #fff; }
   </style>
 </head>
 <body>
 
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><path d="M7 7h10"/><path d="M7 12h10"/><path d="M7 17h10"/></svg>
+      </div>
+      Hudikatura Scanner
+    </div>
+    <a href="/dashboard" class="btn-exit">
+      <i data-lucide="log-out" style="width:16px;height:16px"></i> Return to Dashboard
+    </a>
+  </header>
+
   <div id="reader-container">
-    <div id="reader"></div>
-    
-    <div class="cctv-overlay" id="cctv-hud">
-      <div class="cctv-header">
-        <div class="rec-indicator"><span class="rec-dot"></span> REC</div>
-        <div class="time-container">
-          <div class="cctv-time" id="live-clock">00:00:00</div>
-          <div class="cctv-system">HUDIKATURA_SYS_01</div>
-        </div>
-      </div>
-      
-      <div class="crosshair-v"></div>
-      <div class="crosshair-h"></div>
-      <div class="center-target"></div>
-      
-      <div class="bracket tl"></div>
-      <div class="bracket tr"></div>
-      <div class="bracket bl"></div>
-      <div class="bracket br"></div>
-      
-      <div style="text-align: center; color: rgba(255,255,255,0.5); font-size: 0.8rem; margin-top: auto;">
-        AUTO-TRACKING ENGAGED • PRESENT ID TO CAMERA
-      </div>
+    <video id="video-element" autoplay muted playsinline></video>
+
+    <div class="scan-status" id="scan-status">
+      <div class="dot" id="status-dot"></div>
+      <span id="status-text">System Initializing...</span>
     </div>
   </div>
 
-  <a href="/dashboard" class="exit-btn"><i data-lucide="power" style="width: 16px; height: 16px;"></i> Terminate Kiosk</a>
-
   <div class="kiosk-modal-overlay" id="kiosk-modal">
     <div class="kiosk-card">
-      <div id="action-view" class="action-view">
+      <div id="action-view">
         <div class="emp-avatar">
-          <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         </div>
-        <div id="emp-greeting" style="color: #94a3b8; margin-bottom: 0.25rem;">TARGET IDENTIFIED</div>
         <div class="emp-name" id="emp-name">Loading...</div>
-        <div class="emp-role" id="emp-role">...</div>
-        
+        <div class="emp-role" id="emp-role">Please Wait</div>
         <div class="kiosk-actions">
-          <button class="btn-massive btn-green" onclick="logAttendance('time_in')"><i data-lucide="log-in" style="width:24px;height:24px"></i> Time In</button>
-          <button class="btn-massive btn-orange" onclick="logAttendance('time_out')"><i data-lucide="log-out" style="width:24px;height:24px"></i> Time Out</button>
-          <button class="btn btn-outline" style="margin-top: 1rem; border: none; background: transparent; color: #94a3b8;" onclick="closeKioskModal(true)">Cancel</button>
+          <button class="btn-massive btn-green" onclick="logAttendance('time_in')">
+            Time In
+          </button>
+          <button class="btn-massive btn-orange" onclick="logAttendance('time_out')">
+            Time Out
+          </button>
+          <button class="btn-massive btn-cancel" onclick="closeKioskModal()">Cancel</button>
         </div>
       </div>
 
-      <div id="result-view" class="result-view">
-        <div id="result-icon-container" class="result-icon"><i data-lucide="check" style="width: 32px; height: 32px;" id="r-icon"></i></div>
-        <h3 id="result-title" style="font-size: 1.5rem; margin-bottom: 0.5rem; color: #f8fafc;">Success!</h3>
-        <p id="result-message" style="color: #94a3b8; margin-bottom: 2rem;">You have timed in.</p>
-        <button class="btn-massive btn-green" style="background:#3b82f6; width: 100%; border:none;" onclick="closeKioskModal(true)">Scan Next Person</button>
+      <div id="result-view" style="display:none">
+        <div class="result-icon ok" id="result-icon-wrap">
+          <svg id="result-svg" xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <div id="result-title">Done!</div>
+        <div id="result-message">Attendance recorded.</div>
+        <button class="btn-massive btn-next" onclick="closeKioskModal()">Scan Next Person</button>
       </div>
     </div>
   </div>
@@ -134,183 +184,186 @@
   <script>
     lucide.createIcons();
 
-    let html5QrCode;
-    let currentEmployeeId = null;
     let isProcessing = false;
-    let cameraSnapshotData = null; // Stores the secure snapshot
+    let keepScanning = false;
+    let currentEmployeeId = null;
+    let lastSuccessTime = 0;
+    const COOLDOWN = 1800;
 
-    // Live Clock Logic
-    function updateClock() {
-      const now = new Date();
-      const timeString = now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute:'2-digit', second:'2-digit' });
-      const dateString = now.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '-');
-      document.getElementById('live-clock').textContent = `${dateString} ${timeString}`;
-    }
-    setInterval(updateClock, 1000);
-    updateClock();
+    // Reusable offscreen canvas
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
-    // Initialize Camera
-    function initScanner() {
-      html5QrCode = new Html5Qrcode("reader");
+    function tick() {} // No longer used
 
-      Html5Qrcode.getCameras().then(devices => {
-        if (devices && devices.length) {
-          let cameraId = devices[0].id; // FIXED: devices is an array
-          const backCamera = devices.find(d => d.label.toLowerCase().includes('back'));
-          if (backCamera) cameraId = backCamera.id;
-
-          html5QrCode.start(
-            cameraId, 
-            { 
-              fps: 20, 
-              formatsToSupport: [ Html5QrcodeSupportedFormats.CODE_128 ],
-              // We removed the 'qrbox' parameter. 
-              // This forces the scanner to search the ENTIRE video feed, 
-              // perfectly mimicking an auto-tracking CCTV system!
-              aspectRatio: 1.7777778
-            }, 
-            (decodedText, decodedResult) => { onScanSuccess(decodedText); },
-            (errorMessage) => { /* ignore normal search errors */ }
-          ).catch(err => {
-            console.error("Camera start error", err);
-            showResult('Camera Error', 'Unable to start camera. Please ensure permissions are granted.', false);
-            openKioskModal(true);
-          });
-        }
-      }).catch(err => {
-        showResult('Camera Permission Required', 'Browser blocked camera access.', false);
-        openKioskModal(true);
-      });
+    function setStatus(text, color) {
+      document.getElementById('status-text').textContent = text;
+      document.getElementById('status-dot').style.background = color || '#3b82f6';
     }
 
-    async function onScanSuccess(decodedText) {
-      if (isProcessing) return;
-      isProcessing = true;
-      
-      // Pause camera UI and trigger the CCTV target acquired animation
-      html5QrCode.pause();
-      document.getElementById('cctv-hud').classList.add('success');
-      
-      // Secretly snap a high-resolution photo from the camera feed
-      try {
-        const video = document.querySelector('#reader video');
-        if (video) {
-          const canvas = document.createElement('canvas');
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
-          canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-          cameraSnapshotData = canvas.toDataURL('image/jpeg', 0.8);
-        }
-      } catch (e) {
-        console.error('Failed to grab snapshot: ', e);
-        cameraSnapshotData = null;
-      }
-      
-      if (!decodedText.startsWith('EMP-')) {
-        showResult('Invalid ID', 'This barcode is not a recognized employee ID format.', false);
-        openKioskModal(true);
-        return;
-      }
+    async function initScanner() {
+      setStatus('Requesting Camera...', '#f59e0b');
 
       try {
-        const res = await fetch(`/api/employees/${decodedText}`);
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false,
+        });
+
+        const video = document.getElementById('video-element');
+        video.srcObject = stream;
+        await new Promise(r => { video.onloadedmetadata = r; });
+        await video.play();
+
+        setStatus('SCANNING…', '#6366f1');
+        keepScanning = true;
+        scheduleNextScan();
+
+      } catch (err) {
+        console.error(err);
+        setStatus('CAMERA UNAVAILABLE', '#ef4444');
+        document.getElementById('reader-container').innerHTML = `
+          <div class="camera-error">
+            <i data-lucide="camera-off" style="width:56px;height:56px;color:#ef4444;margin-bottom:0.5rem"></i>
+            <h3>Camera Access Blocked</h3>
+            <p>Allow camera permission in your browser and reload. Must be on HTTPS or localhost.</p>
+            <button class="btn-retry" onclick="location.reload()">Reload & Try Again</button>
+          </div>`;
+        lucide.createIcons();
+      }
+    }
+
+    function scheduleNextScan() {
+      // 400ms interval for server-side processing to spare bandwidth
+      setTimeout(doScan, 400);
+    }
+
+    async function doScan() {
+      if (!keepScanning || isProcessing) return;
+      if (Date.now() - lastSuccessTime < COOLDOWN) { scheduleNextScan(); return; }
+
+      const video = document.getElementById('video-element');
+      if (!video || video.readyState < 2 || video.paused || !video.videoWidth) {
+        scheduleNextScan(); return;
+      }
+
+      const vw = video.videoWidth, vh = video.videoHeight;
+      if (canvas.width !== vw || canvas.height !== vh) {
+        canvas.width = vw; canvas.height = vh;
+      }
+      ctx.drawImage(video, 0, 0, vw, vh);
+
+      try {
+        const imgData = canvas.toDataURL('image/jpeg', 0.92); // Increased quality significantly for sharp barcode lines
+        
+        // Push frame to Server-Side AI Processor
+        const res = await fetch('/api/attendance/detect-id', {
+           method: 'POST',
+           headers: { 'Content-Type': 'application/json' },
+           body: JSON.stringify({ image_data: imgData })
+        });
         const data = await res.json();
 
+        if (data.success && data.decodedText) {
+          lastSuccessTime = Date.now();
+          onBarcodeDetected(data.decodedText);
+          return; // Pause scanning
+        }
+      } catch (e) {
+        // Network lag or silent drop, just resume next frame
+      }
+
+      scheduleNextScan();
+    }
+
+    async function onBarcodeDetected(text) {
+      if (isProcessing) return;
+      isProcessing = true;
+      keepScanning = false;
+
+      setStatus('ID Detected: ' + text, '#10b981');
+
+      if (!text.startsWith('EMP-')) {
+        showResult('Invalid Barcode', 'Not a valid employee ID: ' + text, false);
+        openModal(true); return;
+      }
+
+      setStatus('FETCHING EMPLOYEE…', '#f59e0b');
+
+      try {
+        const res = await fetch('/api/employees/' + text);
+        const data = await res.json();
         if (data.success && data.employee) {
-          currentEmployeeId = decodedText;
-          document.getElementById('emp-name').textContent = `${data.employee.first_name} ${data.employee.last_name}`;
+          currentEmployeeId = text;
+          document.getElementById('emp-name').textContent = data.employee.first_name + ' ' + data.employee.last_name;
           document.getElementById('emp-role').textContent = data.employee.position || 'Employee';
-          
-          setTimeout(() => { openKioskModal(false); }, 600); // Slight delay to let user see the green target brackets
+          setTimeout(() => openModal(false), 250);
         } else {
-          showResult('Not Found', 'The scanned ID does not belong to any active employee.', false);
-          openKioskModal(true);
+          showResult('Not Found', 'No active employee matches ID: ' + text, false);
+          openModal(true);
         }
       } catch (err) {
-        showResult('Network Error', 'Please check your connection and try again.', false);
-        openKioskModal(true);
+        showResult('Network Error', 'Could not reach the server.', false);
+        openModal(true);
       }
     }
 
-    function openKioskModal(showResultOnly) {
+    function openModal(resultOnly) {
       document.getElementById('kiosk-modal').classList.add('active');
-      if (showResultOnly) {
-        document.getElementById('action-view').style.display = 'none';
-        document.getElementById('result-view').style.display = 'block';
-      } else {
-        document.getElementById('action-view').style.display = 'block';
-        document.getElementById('result-view').style.display = 'none';
-      }
+      document.getElementById('action-view').style.display = resultOnly ? 'none' : 'block';
+      document.getElementById('result-view').style.display = resultOnly ? 'block' : 'none';
+      lucide.createIcons();
     }
 
-    function closeKioskModal(resumeCamera) {
+    function closeKioskModal() {
       document.getElementById('kiosk-modal').classList.remove('active');
-      document.getElementById('cctv-hud').classList.remove('success'); // Reset HUD tracking
-
+      currentEmployeeId = null; 
+      setStatus('Scanning...', '#3b82f6');
       setTimeout(() => {
         isProcessing = false;
-        cameraSnapshotData = null; // Clear snapshot from memory
-        if(resumeCamera && html5QrCode.getState() === Html5QrcodeScannerState.PAUSED) {
-          html5QrCode.resume();
-        }
-      }, 300);
+        keepScanning = true;
+        lastSuccessTime = Date.now() + 300;
+        scheduleNextScan();
+      }, 400);
     }
 
     async function logAttendance(action) {
       if (!currentEmployeeId) return;
-      
-      const btnGrid = document.querySelector('.kiosk-actions');
-      btnGrid.style.opacity = '0.5';
-      btnGrid.style.pointerEvents = 'none';
+      const btns = document.querySelectorAll('.btn-massive');
+      btns.forEach(b => { b.disabled = true; b.style.opacity = '0.5'; });
 
       try {
         const res = await fetch('/api/attendance/scan', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            employee_id: currentEmployeeId, 
-            action: action,
-            image_data: cameraSnapshotData
-          })
+          body: JSON.stringify({ employee_id: currentEmployeeId, action }), // Face imaging removed entirely
         });
         const data = await res.json();
-        
-        btnGrid.style.opacity = '1';
-        btnGrid.style.pointerEvents = 'all';
-
-        if (data.success) {
-          showResult(action === 'time_in' ? 'TIME IN LOGGED' : 'TIME OUT LOGGED', data.message, true);
-        } else {
-          showResult('ACTION FAILED', data.message, false);
-        }
-        openKioskModal(true);
+        btns.forEach(b => { b.disabled = false; b.style.opacity = '1'; });
+        showResult(
+          action === 'time_in' ? 'TIME IN LOGGED' : 'TIME OUT LOGGED',
+          data.message, data.success
+        );
+        openModal(true);
       } catch (err) {
-        btnGrid.style.opacity = '1';
-        btnGrid.style.pointerEvents = 'all';
-        showResult('SYSTEM ERROR', 'Unable to log attendance. Check network uplink.', false);
-        openKioskModal(true);
+        btns.forEach(b => { b.disabled = false; b.style.opacity = '1'; });
+        showResult('System Error', 'Could not connect to server.', false);
+        openModal(true);
       }
     }
 
-    function showResult(title, message, isSuccess) {
+    function showResult(title, message, ok) {
       document.getElementById('result-title').textContent = title;
       document.getElementById('result-message').textContent = message;
-      
-      const iconContainer = document.getElementById('result-icon-container');
-      const iconEl = document.getElementById('r-icon');
-      
-      if (isSuccess) {
-        iconContainer.className = 'result-icon';
-        iconEl.innerHTML = '<polyline points="20 6 9 17 4 12"></polyline>'; 
-      } else {
-        iconContainer.className = 'result-icon error';
-        iconEl.innerHTML = '<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>'; 
-      }
+      const wrap = document.getElementById('result-icon-wrap');
+      const svg  = document.getElementById('result-svg');
+      wrap.className = 'result-icon ' + (ok ? 'ok' : 'err');
+      svg.innerHTML = ok
+        ? '<polyline points="20 6 9 17 4 12"></polyline>'
+        : '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>';
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      initScanner();
-    });
+    window.addEventListener('DOMContentLoaded', initScanner);
   </script>
 </body>
 </html>

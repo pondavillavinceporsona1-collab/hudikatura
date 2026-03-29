@@ -4,7 +4,8 @@ const db      = require('../db');
 const { requireLogin, requireRole } = require('../middleware/auth');
 const fs      = require('fs');
 const path    = require('path');
-const { GoogleGenerativeAI } = require('@google/generative-ai');
+const Jimp    = require('jimp'); // Requires jimp@0.22.10 for stable image filtering API
+const { MultiFormatReader, RGBLuminanceSource, BinaryBitmap, HybridBinarizer, DecodeHintType, BarcodeFormat } = require('@zxing/library');
 const router  = express.Router();
 
 // ── Page routes ────────────────────────────────────────────────────────────
@@ -78,7 +79,7 @@ router.post('/api/attendance', requireLogin, requireRole('Admin','HR Officer'), 
 // ── API: Scanner Time In / Time Out ─────────────────────────────────────────
 router.post('/api/attendance/scan', requireLogin, requireRole('Admin','HR Officer'), async (req, res) => {
   try {
-    const { employee_id, action, image_data } = req.body;
+    const { employee_id, action } = req.body;
     
     // Get precise current time in Manila timezone
     const now = new Date();
@@ -91,68 +92,10 @@ router.post('/api/attendance/scan', requireLogin, requireRole('Admin','HR Office
     const statusStr = isLate ? 'Late' : 'Present';
 
     // Verify employee
-    const [emp] = await db.query('SELECT employee_id, profile_photo FROM employees WHERE employee_id = ? AND status="Active"', [employee_id]);
+    const [emp] = await db.query('SELECT employee_id FROM employees WHERE employee_id = ? AND status="Active"', [employee_id]);
     if (!emp.length) {
       return res.json({ success: false, message: 'Invalid or inactive employee.' });
     }
-
-    const employee = emp[0];
-
-    // ----- FACE VERIFICATION (ANTI-BUDDY PUNCHING) -----
-    if (employee.profile_photo && image_data) {
-      try {
-        const apiKey = process.env.GEMINI_API_KEY;
-        if (apiKey) {
-          // Resolve absolute path safely (e.g. from '/uploads/avatar.jpg' to '.../hudikatura/uploads/avatar.jpg')
-          const relativePath = employee.profile_photo.replace(/^\//, ''); 
-          const profilePath = path.join(__dirname, '..', relativePath);
-          
-          if (fs.existsSync(profilePath)) {
-            const profileExt = path.extname(profilePath).toLowerCase();
-            let profileMime = 'image/jpeg';
-            if(profileExt === '.png') profileMime = 'image/png';
-            if(profileExt === '.webp') profileMime = 'image/webp';
-            
-            const profileBase64 = fs.readFileSync(profilePath).toString("base64");
-            const webcamMatches = image_data.match(/^data:(image\/[a-zA-Z]+);base64,(.+)$/);
-            
-            if (webcamMatches && webcamMatches.length === 3) {
-              const webcamMime = webcamMatches[1];
-              const webcamB64 = webcamMatches[2];
-
-              const genAI = new GoogleGenerativeAI(apiKey);
-              const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-
-              const prompt = `You are a strict security biometric system.
-I am providing two images. Image 1 is the employee's official profile photo. Image 2 is a live snapshot from a webcam kiosk.
-Compare the physical facial features of the person in both images.
-Do they highly appear to be the exact same person?
-If the faces match, reply EXACTLY with the word: MATCH
-If they are clearly different people, reply EXACTLY with the phrase: NO MATCH
-Reply with NOTHING else.`;
-
-              const imageParts = [
-                { inlineData: { data: profileBase64, mimeType: profileMime } },
-                { inlineData: { data: webcamB64, mimeType: webcamMime } }
-              ];
-
-              const result = await model.generateContent([prompt, ...imageParts]);
-              const responseText = result.response.text().trim().toUpperCase();
-
-              console.log(`[Face ID] Verification for ${employee_id}: ${responseText}`);
-
-              if (responseText.includes('NO MATCH')) {
-                 return res.json({ success: false, message: 'Identity Verification Failed: Biometric mismatch.' });
-              }
-            }
-          }
-        }
-      } catch (aiError) {
-        console.error('[Face ID] Verification Error:', aiError);
-        // In a real system, you might block attendance on AI error, but gracefully failing open avoids stalling the lobby.
-      }
-    }
-    // ----- END FACE VERIFICATION -----
 
     if (action === 'time_in') {
       const [existing] = await db.query('SELECT log_id FROM attendance_logs WHERE employee_id = ? AND date = ?', [employee_id, date]);
@@ -184,6 +127,68 @@ Reply with NOTHING else.`;
   } catch (err) {
     console.error('Scan Error:', err);
     res.json({ success: false, message: 'Database error occurred.' });
+  }
+});
+
+// ── API: Server-Side Continuous Stream Decoding Engine ─────────────────────
+// The frontend calls this endpoint continuously over 1080p frame snapshots.
+// We leverage Jimp contrast matrix + node zxing TRY_HARDER exhaustive decoding 
+// to read extremely far away ID barcodes impossible for browsers to read.
+router.post('/api/attendance/detect-id', async (req, res) => {
+  try {
+    const { image_data } = req.body;
+    if (!image_data) {
+      return res.json({ success: false, decodedText: null });
+    }
+
+    const webcamMatches = image_data.match(/^data:image\/[a-zA-Z]+;base64,(.+)$/);
+    if (!webcamMatches || webcamMatches.length !== 2) {
+      return res.json({ success: false, decodedText: null });
+    }
+
+    const buffer = Buffer.from(webcamMatches[1], 'base64');
+    const image = await Jimp.read(buffer);
+    
+    // Core Engine Tweak: Grayscale removes color artifacts. Note: Heavily increasing contrast
+    // blows out backlit phone screens, so we let the HybridBinarizer handle local contrast natively!
+    image.greyscale();
+
+    const width = image.bitmap.width;
+    const height = image.bitmap.height;
+    const rawImageData = image.bitmap.data;
+    
+    // Convert RGBA from Jimp to 32 bit ARGB array for ZXing LuminanceSource
+    const pixels = new Int32Array(width * height);
+    for (let i = 0; i < width * height; i++) {
+        const r = rawImageData[i * 4];
+        const g = rawImageData[i * 4 + 1];
+        const b = rawImageData[i * 4 + 2];
+        const a = rawImageData[i * 4 + 3];
+        pixels[i] = (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    const luminanceSource = new RGBLuminanceSource(pixels, width, height);
+    const binaryBitmap = new BinaryBitmap(new HybridBinarizer(luminanceSource));
+    
+    // Exhaustive Scanning Configuration
+    const reader = new MultiFormatReader();
+    const hints = new Map();
+    hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.CODE_128, BarcodeFormat.CODE_39]);
+    hints.set(DecodeHintType.TRY_HARDER, true); 
+    reader.setHints(hints);
+
+    const result = reader.decode(binaryBitmap);
+    const decodedText = result.getText();
+
+    if (decodedText && decodedText.startsWith('EMP-')) {
+       return res.json({ success: true, decodedText });
+    }
+
+    return res.json({ success: false, decodedText: null });
+
+  } catch (err) {
+    // A NotFoundException from ZXing throws as an Error here when a barcode isn't in frame, this is completely normal
+    return res.json({ success: false, decodedText: null });
   }
 });
 
