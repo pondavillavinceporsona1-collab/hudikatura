@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Payslips — Hudikatura HR</title>
+  <meta name="description" content="View your payslips and salary details."/>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<div class="sidebar-overlay"></div>
+<nav class="sidebar"></nav>
+
+<header class="main-header">
+  <button class="hamburger" aria-label="Toggle menu"><i data-lucide="menu"></i></button>
+  <h2>My Payslips</h2>
+  <div class="header-right"></div>
+</header>
+
+<main class="main-content">
+  <div style="display:grid;grid-template-columns:300px 1fr;gap:1rem">
+    <div class="card">
+      <div class="card-header"><h3><i data-lucide="receipt" class="lucide"></i> Payslip History</h3></div>
+      <div id="slip-list"><div class="spinner" style="margin:2rem auto"></div></div>
+    </div>
+
+    <div class="card" id="slip-detail" style="display:none">
+      <div class="card-header">
+        <h3><i data-lucide="file-text" class="lucide"></i> Payslip Details</h3>
+        <span id="slip-period" style="font-size:0.78rem;color:var(--text-muted)"></span>
+      </div>
+      <div id="slip-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div>
+            <p style="font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.625rem;font-weight:600">Earnings</p>
+            <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border-light);font-size:0.835rem"><span>Base Salary</span><span id="d-base"></span></div>
+            <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border-light);font-size:0.835rem"><span>Days Present</span><span id="d-present"></span></div>
+            <div style="display:flex;justify-content:space-between;padding:0.4rem 0;font-weight:600;font-size:0.835rem"><span>Gross Pay</span><span id="d-gross"></span></div>
+          </div>
+          <div>
+            <p style="font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.625rem;font-weight:600">Deductions</p>
+            <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border-light);font-size:0.835rem"><span>Absent</span><span id="d-absent-ded" style="color:var(--danger)"></span></div>
+            <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border-light);font-size:0.835rem"><span>Late</span><span id="d-late-ded" style="color:var(--danger)"></span></div>
+            <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border-light);font-size:0.835rem"><span>SSS</span><span id="d-sss" style="color:var(--danger)"></span></div>
+            <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border-light);font-size:0.835rem"><span>PhilHealth</span><span id="d-ph" style="color:var(--danger)"></span></div>
+            <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border-light);font-size:0.835rem"><span>Pag-IBIG</span><span id="d-pi" style="color:var(--danger)"></span></div>
+            <div style="display:flex;justify-content:space-between;padding:0.4rem 0;font-size:0.835rem"><span>Withholding Tax</span><span id="d-tax" style="color:var(--danger)"></span></div>
+          </div>
+        </div>
+        <div style="margin-top:1.25rem;padding:1.125rem;background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%);border-radius:var(--radius-lg);color:#fff;display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-size:0.73rem;opacity:0.5;text-transform:uppercase;letter-spacing:1px;font-weight:600">Net Pay</div>
+            <div style="font-size:1.75rem;font-weight:700;margin-top:0.15rem;letter-spacing:-0.5px" id="d-net"></div>
+          </div>
+          <i data-lucide="wallet" style="width:40px;height:40px;opacity:0.15"></i>
+        </div>
+      </div>
+    </div>
+
+    <div id="slip-empty" class="card" style="display:flex;align-items:center;justify-content:center;min-height:280px">
+      <div class="empty-state"><div class="empty-icon"><i data-lucide="receipt"></i></div><p>Select a payslip to view details.</p></div>
+    </div>
+  </div>
+</main>
+
+<script src="/js/sidebar.js"></script>
+<script src="/js/app.js"></script>
+<script>
+  async function loadPayslips() {
+    const data = await apiFetch('/api/my-payslips');
+    const list = document.getElementById('slip-list');
+    if (!data.success || !data.payslips.length) {
+      list.innerHTML = `<div class="empty-state"><div class="empty-icon"><i data-lucide="receipt"></i></div><p>No payslips available yet.</p></div>`;
+      initIcons(); return;
+    }
+    list.innerHTML = data.payslips.map((s,i) => `
+      <div onclick="showSlip(${i})" id="slip-item-${i}" style="padding:0.75rem;cursor:pointer;border-bottom:1px solid var(--border-light);transition:background var(--transition)" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background=''">
+        <div style="font-weight:500;font-size:0.835rem;color:var(--text)">${formatDate(s.period_start)} — ${formatDate(s.period_end)}</div>
+        <div style="font-size:0.73rem;color:var(--text-muted);margin-top:2px">Net Pay: <strong style="color:var(--success)">${formatMoney(s.net_pay)}</strong></div>
+        <span class="badge ${s.run_status==='Finalized'?'badge-success':'badge-warning'}" style="margin-top:4px">${s.run_status}</span>
+      </div>
+    `).join('');
+    window._payslips = data.payslips;
+    if (data.payslips.length) showSlip(0);
+  }
+
+  function showSlip(i) {
+    const s = window._payslips[i];
+    document.getElementById('slip-empty').style.display = 'none';
+    document.getElementById('slip-detail').style.display = '';
+    document.getElementById('slip-period').textContent = `${formatDate(s.period_start)} – ${formatDate(s.period_end)}`;
+    document.getElementById('d-base').textContent = formatMoney(s.base_salary);
+    document.getElementById('d-present').textContent = `${s.days_present} day(s)`;
+    document.getElementById('d-gross').textContent = formatMoney(s.gross_pay);
+    document.getElementById('d-absent-ded').textContent = `(${formatMoney(s.absent_deduction)})`;
+    document.getElementById('d-late-ded').textContent = `(${formatMoney(s.late_deduction)})`;
+    document.getElementById('d-sss').textContent = `(${formatMoney(s.sss_deduction)})`;
+    document.getElementById('d-ph').textContent = `(${formatMoney(s.philhealth_deduction)})`;
+    document.getElementById('d-pi').textContent = `(${formatMoney(s.pagibig_deduction)})`;
+    document.getElementById('d-tax').textContent = `(${formatMoney(s.withholding_tax)})`;
+    document.getElementById('d-net').textContent = formatMoney(s.net_pay);
+    initIcons();
+  }
+
+  async function init() {
+    const user = await loadSidebarUser();
+    if (!user) return;
+    initIcons();
+    loadPayslips();
+  }
+  init();
+</script>
+</body>
+</html>

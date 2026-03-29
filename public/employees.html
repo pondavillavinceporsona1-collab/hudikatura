@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Employee Records — Hudikatura HR</title>
+  <meta name="description" content="Manage employee records and profiles."/>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+
+<div class="sidebar-overlay"></div>
+<nav class="sidebar"></nav>
+
+<header class="main-header">
+  <button class="hamburger" aria-label="Toggle menu"><i data-lucide="menu"></i></button>
+  <h2>Employee Records</h2>
+  <div class="header-right">
+    <span id="header-date" style="font-size:0.78rem;color:var(--text-muted)"></span>
+    <button class="btn btn-accent btn-sm" id="add-employee-btn" style="display:none" onclick="openAddModal()">
+      <i data-lucide="user-plus"></i> Add Employee
+    </button>
+  </div>
+</header>
+
+<main class="main-content">
+
+  <!-- Filter Bar -->
+  <div class="card" style="margin-bottom:1rem;padding:0.875rem 1rem;">
+    <div class="filter-bar" style="margin-bottom:0;">
+      <input type="text" id="search-input" class="search-input" placeholder="Search by name or ID…" oninput="filterTable()"/>
+      <select id="dept-filter" class="form-control" style="width:auto;min-width:150px" onchange="filterTable()">
+        <option value="">All Departments</option>
+      </select>
+      <select id="status-filter" class="form-control" style="width:auto;min-width:130px" onchange="filterTable()">
+        <option value="">All Status</option>
+        <option value="Active">Active</option>
+        <option value="Inactive">Inactive</option>
+        <option value="Resigned">Resigned</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Employee Table -->
+  <div class="card">
+    <div class="table-wrap">
+      <table id="emp-table">
+        <thead>
+          <tr>
+            <th>Employee ID</th>
+            <th>Full Name</th>
+            <th>Department</th>
+            <th>Position</th>
+            <th>Date Hired</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="emp-tbody">
+          <tr><td colspan="7" class="text-center" style="padding:2.5rem"><div class="spinner" style="margin:0 auto"></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- Add/Edit Employee Modal -->
+<div class="modal-overlay" id="employee-modal">
+  <div class="modal" style="max-width:640px;width:95%">
+    <div class="modal-header">
+      <h3 id="modal-title"><i data-lucide="user-plus" class="lucide"></i> Add New Employee</h3>
+      <button class="modal-close" onclick="closeModal('employee-modal')"><i data-lucide="x"></i></button>
+    </div>
+    <form id="employee-form">
+      <input type="hidden" id="emp-id-hidden"/>
+
+      <p style="font-size:0.73rem;color:var(--text-muted);margin-bottom:0.875rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Personal Information</p>
+      <div class="form-row cols-3">
+        <div class="form-group">
+          <label>First Name <span class="required">*</span></label>
+          <input id="f-first-name" class="form-control" placeholder="Juan"/>
+          <div id="f-first-name-error" class="form-error"></div>
+        </div>
+        <div class="form-group">
+          <label>Middle Name</label>
+          <input id="f-middle-name" class="form-control" placeholder="Pedro"/>
+        </div>
+        <div class="form-group">
+          <label>Last Name <span class="required">*</span></label>
+          <input id="f-last-name" class="form-control" placeholder="Dela Cruz"/>
+          <div id="f-last-name-error" class="form-error"></div>
+        </div>
+      </div>
+      <div class="form-row cols-3">
+        <div class="form-group">
+          <label>Date of Birth <span class="required">*</span></label>
+          <input id="f-dob" type="date" class="form-control"/>
+          <div id="f-dob-error" class="form-error"></div>
+        </div>
+        <div class="form-group">
+          <label>Gender <span class="required">*</span></label>
+          <select id="f-gender" class="form-control">
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Civil Status</label>
+          <select id="f-civil" class="form-control">
+            <option value="Single">Single</option>
+            <option value="Married">Married</option>
+            <option value="Widowed">Widowed</option>
+            <option value="Separated">Separated</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Contact Number <span class="required">*</span></label>
+          <input id="f-contact" class="form-control" placeholder="09XX XXX XXXX" maxlength="11"/>
+          <div id="f-contact-error" class="form-error"></div>
+        </div>
+        <div class="form-group">
+          <label>Email Address <span class="required">*</span></label>
+          <input id="f-email" type="email" class="form-control" placeholder="juan@company.com"/>
+          <div id="f-email-error" class="form-error"></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Home Address</label>
+        <input id="f-address" class="form-control" placeholder="Street, Barangay, City, Province"/>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Emergency Contact Name</label>
+          <input id="f-ec-name" class="form-control" placeholder="Maria Dela Cruz"/>
+        </div>
+        <div class="form-group">
+          <label>Emergency Contact Number</label>
+          <input id="f-ec-num" class="form-control" placeholder="09XX XXX XXXX" maxlength="11"/>
+        </div>
+      </div>
+
+      <p style="font-size:0.73rem;color:var(--text-muted);margin:1rem 0 0.625rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Job Information</p>
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Department</label>
+          <select id="f-dept" class="form-control">
+            <option value="">— Select Department —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Position / Job Title</label>
+          <input id="f-position" class="form-control" placeholder="e.g. Developer"/>
+        </div>
+      </div>
+      <div class="form-row cols-3">
+        <div class="form-group">
+          <label>Employment Type</label>
+          <select id="f-emp-type" class="form-control">
+            <option value="Probationary">Probationary</option>
+            <option value="Regular">Regular</option>
+            <option value="Contractual">Contractual</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date Hired <span class="required">*</span></label>
+          <input id="f-date-hired" type="date" class="form-control"/>
+          <div id="f-date-hired-error" class="form-error"></div>
+        </div>
+        <div class="form-group">
+          <label>Base Salary (₱)</label>
+          <input id="f-salary" type="number" class="form-control" placeholder="25000" min="0" step="0.01"/>
+        </div>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>SSS Number</label>
+          <input id="f-sss" class="form-control" placeholder="XX-XXXXXXX-X"/>
+        </div>
+        <div class="form-group">
+          <label>PhilHealth Number</label>
+          <input id="f-philhealth" class="form-control" placeholder="XXXX-XXXX-XXXX"/>
+        </div>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Pag-IBIG Number</label>
+          <input id="f-pagibig" class="form-control" placeholder="XXXX-XXXX-XXXX"/>
+        </div>
+        <div class="form-group">
+          <label>TIN</label>
+          <input id="f-tin" class="form-control" placeholder="XXX-XXX-XXX"/>
+        </div>
+      </div>
+      <div id="status-group" class="form-group" style="display:none">
+        <label>Status</label>
+        <select id="f-status" class="form-control">
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+          <option value="Resigned">Resigned</option>
+        </select>
+      </div>
+
+      <div style="display:flex;gap:0.625rem;margin-top:1rem;">
+        <button type="submit" class="btn btn-accent" id="save-btn"><i data-lucide="save" style="width:14px;height:14px"></i> Save Employee</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('employee-modal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/js/sidebar.js"></script>
+<script src="/js/app.js"></script>
+<script>
+  document.getElementById('header-date').textContent =
+    new Date().toLocaleDateString('en-PH', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  let allEmployees = [];
+  let departments  = [];
+  let currentUser  = null;
+
+  async function init() {
+    currentUser = await loadSidebarUser();
+    if (!currentUser) return;
+    initIcons();
+
+    if (['Admin','HR Officer'].includes(currentUser.role)) {
+      document.getElementById('add-employee-btn').style.display = '';
+    }
+
+    await loadDepartments();
+    await loadEmployees();
+
+    if (window.location.pathname === '/employees/new') {
+      openAddModal();
+    }
+    initIcons();
+  }
+
+  async function loadDepartments() {
+    const data = await apiFetch('/api/departments');
+    if (!data.success) return;
+    departments = data.departments;
+    const sel = document.getElementById('dept-filter');
+    const fSel = document.getElementById('f-dept');
+    departments.forEach(d => {
+      sel.innerHTML += `<option value="${d.department_name}">${d.department_name}</option>`;
+      fSel.innerHTML += `<option value="${d.department_id}">${d.department_name}</option>`;
+    });
+  }
+
+  async function loadEmployees() {
+    const data = await apiFetch('/api/employees');
+    if (!data.success) {
+      document.getElementById('emp-tbody').innerHTML =
+        `<tr><td colspan="7" class="text-center text-muted">Could not load employees.</td></tr>`;
+      return;
+    }
+    allEmployees = data.employees;
+    renderTable(allEmployees);
+  }
+
+  function renderTable(list) {
+    const tbody = document.getElementById('emp-tbody');
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon"><i data-lucide="users"></i></div><p>No employees found.</p></div></td></tr>`;
+      initIcons();
+      return;
+    }
+    const canEdit = currentUser && ['Admin','HR Officer'].includes(currentUser.role);
+    tbody.innerHTML = list.map(e => `
+      <tr>
+        <td><code style="font-size:0.75rem;background:var(--surface-2);padding:2px 6px;border-radius:4px;color:var(--text-secondary)">${e.employee_id}</code></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:0.6rem">
+            <div style="width:30px;height:30px;border-radius:var(--radius-sm);background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:600;flex-shrink:0">
+              ${(e.first_name[0]||'')+(e.last_name[0]||'')}
+            </div>
+            <div>
+              <div style="font-weight:500;font-size:0.835rem;color:var(--text)">${e.first_name} ${e.last_name}</div>
+              <div style="font-size:0.7rem;color:var(--text-muted)">${e.email}</div>
+            </div>
+          </div>
+        </td>
+        <td>${e.department_name || '—'}</td>
+        <td>${e.position || '—'}</td>
+        <td>${formatDate(e.date_hired)}</td>
+        <td><span class="badge ${e.status==='Active'?'badge-success':e.status==='Inactive'?'badge-danger':'badge-gray'}">${e.status}</span></td>
+        <td>
+          <div style="display:flex;gap:0.3rem;flex-wrap:wrap">
+            ${canEdit ? `
+              <button class="btn btn-sm btn-outline" onclick="openEditModal('${e.employee_id}')"><i data-lucide="pencil" style="width:12px;height:12px"></i> Edit</button>
+              ${e.status==='Active' ? `<button class="btn btn-sm btn-outline" style="color:var(--danger);border-color:var(--danger)" onclick="deactivate('${e.employee_id}','${e.first_name} ${e.last_name}')"><i data-lucide="user-x" style="width:12px;height:12px"></i></button>` : ''}
+            ` : `<button class="btn btn-sm btn-outline" onclick="openEditModal('${e.employee_id}')"><i data-lucide="eye" style="width:12px;height:12px"></i> View</button>`}
+          </div>
+        </td>
+      </tr>
+    `).join('');
+    initIcons();
+  }
+
+  function filterTable() {
+    const q    = document.getElementById('search-input').value.toLowerCase();
+    const dept = document.getElementById('dept-filter').value;
+    const stat = document.getElementById('status-filter').value;
+    const filtered = allEmployees.filter(e => {
+      const name = `${e.first_name} ${e.last_name} ${e.employee_id}`.toLowerCase();
+      return name.includes(q) && (!dept || e.department_name === dept) && (!stat || e.status === stat);
+    });
+    renderTable(filtered);
+  }
+
+  function openAddModal() {
+    document.getElementById('modal-title').innerHTML = '<i data-lucide="user-plus" class="lucide"></i> Add New Employee';
+    document.getElementById('employee-form').reset();
+    document.getElementById('emp-id-hidden').value = '';
+    document.getElementById('status-group').style.display = 'none';
+    document.getElementById('save-btn').innerHTML = '<i data-lucide="save" style="width:14px;height:14px"></i> Save Employee';
+    openModal('employee-modal');
+    initIcons();
+  }
+
+  async function openEditModal(id) {
+    const emp = allEmployees.find(e => e.employee_id === id);
+    if (!emp) return;
+    const canEdit = currentUser && ['Admin','HR Officer'].includes(currentUser.role);
+    document.getElementById('modal-title').innerHTML = canEdit
+      ? `<i data-lucide="pencil" class="lucide"></i> Edit — ${emp.first_name} ${emp.last_name}`
+      : `<i data-lucide="user" class="lucide"></i> Profile — ${emp.first_name} ${emp.last_name}`;
+    document.getElementById('emp-id-hidden').value = id;
+
+    document.getElementById('f-first-name').value = emp.first_name || '';
+    document.getElementById('f-middle-name').value = emp.middle_name || '';
+    document.getElementById('f-last-name').value   = emp.last_name || '';
+    document.getElementById('f-dob').value         = emp.date_of_birth ? emp.date_of_birth.slice(0,10) : '';
+    document.getElementById('f-gender').value      = emp.gender || 'Male';
+    document.getElementById('f-civil').value       = emp.civil_status || 'Single';
+    document.getElementById('f-contact').value     = emp.contact_number || '';
+    document.getElementById('f-email').value       = emp.email || '';
+    document.getElementById('f-address').value     = emp.address || '';
+    document.getElementById('f-ec-name').value     = emp.emergency_contact_name || '';
+    document.getElementById('f-ec-num').value      = emp.emergency_contact_number || '';
+    document.getElementById('f-dept').value        = emp.department_id || '';
+    document.getElementById('f-position').value    = emp.position || '';
+    document.getElementById('f-emp-type').value    = emp.employment_type || 'Probationary';
+    document.getElementById('f-date-hired').value  = emp.date_hired ? emp.date_hired.slice(0,10) : '';
+    document.getElementById('f-salary').value      = emp.base_salary || '';
+    document.getElementById('f-sss').value         = emp.sss_number || '';
+    document.getElementById('f-philhealth').value  = emp.philhealth_number || '';
+    document.getElementById('f-pagibig').value     = emp.pagibig_number || '';
+    document.getElementById('f-tin').value         = emp.tin || '';
+
+    if (canEdit) {
+      document.getElementById('status-group').style.display = '';
+      document.getElementById('f-status').value = emp.status || 'Active';
+      document.getElementById('save-btn').innerHTML = '<i data-lucide="save" style="width:14px;height:14px"></i> Save Changes';
+      document.getElementById('save-btn').style.display = '';
+    } else {
+      document.getElementById('status-group').style.display = 'none';
+      document.getElementById('save-btn').style.display = 'none';
+    }
+    openModal('employee-modal');
+    initIcons();
+  }
+
+  document.getElementById('employee-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    clearAllErrors('employee-form');
+
+    const id = document.getElementById('emp-id-hidden').value;
+    const body = {
+      first_name: document.getElementById('f-first-name').value.trim(),
+      middle_name: document.getElementById('f-middle-name').value.trim(),
+      last_name: document.getElementById('f-last-name').value.trim(),
+      date_of_birth: document.getElementById('f-dob').value,
+      gender: document.getElementById('f-gender').value,
+      civil_status: document.getElementById('f-civil').value,
+      contact_number: document.getElementById('f-contact').value.trim(),
+      email: document.getElementById('f-email').value.trim(),
+      address: document.getElementById('f-address').value.trim(),
+      emergency_contact_name: document.getElementById('f-ec-name').value.trim(),
+      emergency_contact_number: document.getElementById('f-ec-num').value.trim(),
+      department_id: document.getElementById('f-dept').value || null,
+      position: document.getElementById('f-position').value.trim(),
+      employment_type: document.getElementById('f-emp-type').value,
+      date_hired: document.getElementById('f-date-hired').value,
+      base_salary: document.getElementById('f-salary').value || 0,
+      sss_number: document.getElementById('f-sss').value.trim(),
+      philhealth_number: document.getElementById('f-philhealth').value.trim(),
+      pagibig_number: document.getElementById('f-pagibig').value.trim(),
+      tin: document.getElementById('f-tin').value.trim(),
+      status: document.getElementById('f-status').value || 'Active',
+    };
+
+    let valid = true;
+    if (!body.first_name) { setFieldError('f-first-name','First name is required'); valid=false; }
+    if (!body.last_name)  { setFieldError('f-last-name','Last name is required'); valid=false; }
+    if (!body.date_of_birth) { setFieldError('f-dob','Date of birth is required'); valid=false; }
+    if (!body.contact_number || body.contact_number.length !== 11) { setFieldError('f-contact','Must be exactly 11 digits'); valid=false; }
+    if (!body.email) { setFieldError('f-email','Email is required'); valid=false; }
+    if (!body.date_hired) { setFieldError('f-date-hired','Date hired is required'); valid=false; }
+    if (!valid) return;
+
+    const url    = id ? `/api/employees/${id}` : '/api/employees';
+    const method = id ? 'PUT' : 'POST';
+    const data   = await apiFetch(url, method, body);
+
+    if (data.success) {
+      showToast(data.message, 'success');
+      closeModal('employee-modal');
+      await loadEmployees();
+    } else {
+      showToast(data.message || 'Error saving employee.', 'error');
+    }
+  });
+
+  async function deactivate(id, name) {
+    if (!confirm(`Deactivate ${name}? Their account will be set to Inactive.`)) return;
+    const data = await apiFetch(`/api/employees/${id}/deactivate`, 'PATCH');
+    if (data.success) {
+      showToast(`${name} has been deactivated.`, 'success');
+      await loadEmployees();
+    } else {
+      showToast(data.message, 'error');
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>

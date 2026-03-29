@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login — Hudikatura HR</title>
+  <meta name="description" content="Sign in to the Hudikatura HR Management System."/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #0f172a; --accent: #6366f1; --bg: #f8fafc; --surface: #ffffff;
+      --border: #e2e8f0; --text: #0f172a; --muted: #64748b; --danger: #dc2626;
+      --success: #059669; --radius: 8px;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    body {
+      font-family: var(--font); background: var(--primary);
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      position: relative; overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    body::before {
+      content: ''; position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 50%, rgba(99,102,241,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 20%, rgba(255,255,255,0.03) 0%, transparent 50%);
+    }
+    body::after {
+      content: ''; position: absolute; inset: 0;
+      background-image: radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .login-wrapper {
+      position: relative; z-index: 1;
+      display: grid; grid-template-columns: 1fr 1fr;
+      width: 860px; min-height: 500px;
+      border-radius: 16px; overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.35);
+    }
+    .login-brand {
+      background: linear-gradient(160deg, #1e293b 0%, #0f172a 100%);
+      padding: 2.5rem; display: flex; flex-direction: column;
+      justify-content: space-between; position: relative; overflow: hidden;
+    }
+    .login-brand::before {
+      content: ''; position: absolute; bottom: -50px; left: -50px;
+      width: 240px; height: 240px; border-radius: 50%;
+      border: 35px solid rgba(99,102,241,0.1);
+    }
+    .login-brand::after {
+      content: ''; position: absolute; top: -30px; right: -30px;
+      width: 160px; height: 160px; border-radius: 50%;
+      border: 25px solid rgba(255,255,255,0.03);
+    }
+    .brand-top { position: relative; z-index: 1; display: flex; align-items: center; gap: 0.625rem; }
+    .brand-mark {
+      width: 36px; height: 36px; background: var(--accent); border-radius: var(--radius);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 1rem; color: #fff;
+    }
+    .brand-name { font-size: 1.15rem; font-weight: 700; color: #fff; letter-spacing: -0.3px; }
+    .brand-sub { font-size: 0.6rem; color: rgba(255,255,255,0.3); letter-spacing: 0.3px; }
+    .brand-body { position: relative; z-index: 1; }
+    .brand-body h2 {
+      font-size: 1.35rem; color: #fff; font-weight: 600;
+      line-height: 1.4; margin-bottom: 0.75rem; letter-spacing: -0.3px;
+    }
+    .brand-body h2 em { font-style: italic; color: #818cf8; }
+    .brand-body p { font-size: 0.82rem; color: rgba(255,255,255,0.4); line-height: 1.7; }
+    .brand-features { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 0.375rem; }
+    .feature-pill {
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      padding: 0.25rem 0.625rem; background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08); border-radius: 999px;
+      font-size: 0.68rem; color: rgba(255,255,255,0.5);
+    }
+    .feature-pill .lucide { width: 12px; height: 12px; }
+
+    .login-form-panel {
+      background: var(--surface); padding: 2.5rem;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .login-form-panel h3 {
+      font-size: 1.35rem; font-weight: 700; color: var(--text);
+      margin-bottom: 0.3rem; letter-spacing: -0.3px;
+    }
+    .login-form-panel .subtitle { font-size: 0.835rem; color: var(--muted); margin-bottom: 1.75rem; }
+
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-size: 0.78rem; font-weight: 500; color: var(--text); margin-bottom: 0.3rem; }
+    .form-control {
+      width: 100%; padding: 0.55rem 0.875rem; border: 1px solid var(--border);
+      border-radius: var(--radius); font-family: var(--font); font-size: 0.835rem;
+      color: var(--text); outline: none; transition: all 0.15s; background: #fff;
+    }
+    .form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+    .form-control.error { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(220,38,38,0.08); }
+
+    .password-wrap { position: relative; }
+    .password-wrap .form-control { padding-right: 2.5rem; }
+    .toggle-pw {
+      position: absolute; right: 0.625rem; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer; color: var(--muted);
+      padding: 0; display: flex;
+    }
+    .toggle-pw .lucide { width: 16px; height: 16px; }
+
+    .form-error { color: var(--danger); font-size: 0.73rem; margin-top: 0.2rem; display: none; }
+    .form-error.show { display: block; }
+
+    .alert {
+      padding: 0.625rem 0.875rem; border-radius: var(--radius);
+      font-size: 0.82rem; margin-bottom: 1rem; display: none;
+    }
+    .alert.show { display: block; }
+    .alert-error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    .alert-success { background: #ecfdf5; color: var(--success); border: 1px solid #a7f3d0; }
+
+    .btn-login {
+      width: 100%; padding: 0.625rem; background: var(--accent); color: #fff;
+      border: none; border-radius: var(--radius); font-family: var(--font);
+      font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
+      display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+    }
+    .btn-login:hover { background: #4f46e5; box-shadow: 0 4px 6px -1px rgba(99,102,241,0.25); }
+    .btn-login:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .test-accounts {
+      margin-top: 1.25rem; padding: 0.875rem; background: #f8fafc;
+      border-radius: var(--radius); border: 1px solid var(--border);
+    }
+    .test-accounts p {
+      font-size: 0.68rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.5px; color: var(--muted); margin-bottom: 0.375rem;
+    }
+    .test-account-btn {
+      display: block; width: 100%; text-align: left;
+      padding: 0.3rem 0.5rem; background: none; border: none;
+      cursor: pointer; font-family: var(--font); font-size: 0.75rem;
+      color: var(--text); border-radius: 4px; transition: background 0.12s;
+    }
+    .test-account-btn:hover { background: #e2e8f0; }
+    .role-badge {
+      display: inline-block; padding: 0.1rem 0.35rem; background: var(--accent);
+      color: #fff; border-radius: 3px; font-size: 0.6rem; margin-right: 0.35rem;
+      vertical-align: middle; font-weight: 600;
+    }
+
+    .login-footer {
+      margin-top: 1.25rem; text-align: center; font-size: 0.73rem; color: var(--muted);
+    }
+
+    @media (max-width: 700px) {
+      .login-wrapper { grid-template-columns: 1fr; width: 95%; }
+      .login-brand { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-wrapper">
+    <div class="login-brand">
+      <div class="brand-top">
+        <div class="brand-mark">H</div>
+        <div><div class="brand-name">Hudikatura</div><div class="brand-sub">HR Management</div></div>
+      </div>
+      <div class="brand-body">
+        <h2>Manage your people with <em>clarity</em> and confidence.</h2>
+        <p>A centralized platform for employee records, attendance, payroll, performance, and HR case management — built for Philippine workplaces.</p>
+      </div>
+      <div class="brand-features">
+        <span class="feature-pill"><i data-lucide="users"></i> Employees</span>
+        <span class="feature-pill"><i data-lucide="clock"></i> Attendance</span>
+        <span class="feature-pill"><i data-lucide="wallet"></i> Payroll</span>
+        <span class="feature-pill"><i data-lucide="star"></i> Performance</span>
+        <span class="feature-pill"><i data-lucide="folder-open"></i> HR Cases</span>
+      </div>
+    </div>
+    <div class="login-form-panel">
+      <h3>Welcome back</h3>
+      <p class="subtitle">Sign in to your Hudikatura HR account</p>
+      <div id="alert-box" class="alert alert-error"></div>
+      <form id="login-form" novalidate>
+        <div class="form-group">
+          <label for="email">Email address</label>
+          <input type="email" id="email" name="email" class="form-control" placeholder="you@hudikatura.com" autocomplete="email"/>
+          <div class="form-error" id="email-error"></div>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="password-wrap">
+            <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password" autocomplete="current-password"/>
+            <button type="button" class="toggle-pw" onclick="togglePassword()" title="Show/hide password">
+              <i data-lucide="eye"></i>
+            </button>
+          </div>
+          <div class="form-error" id="password-error"></div>
+        </div>
+        <button type="submit" class="btn-login" id="login-btn">
+          <span id="btn-text">Sign In</span>
+        </button>
+      </form>
+      <div class="test-accounts">
+        <p>Quick test accounts (password: Password123!)</p>
+        <button class="test-account-btn" onclick="fillLogin('admin@hudikatura.com')"><span class="role-badge">Admin</span> admin@hudikatura.com</button>
+        <button class="test-account-btn" onclick="fillLogin('maria.santos@hudikatura.com')"><span class="role-badge">HR</span> maria.santos@hudikatura.com</button>
+        <button class="test-account-btn" onclick="fillLogin('jose.reyes@hudikatura.com')"><span class="role-badge">Mgr</span> jose.reyes@hudikatura.com</button>
+        <button class="test-account-btn" onclick="fillLogin('ana.cruz@hudikatura.com')"><span class="role-badge">Emp</span> ana.cruz@hudikatura.com</button>
+      </div>
+      <div class="login-footer">BAIT-2A · Quezon City University · 2026</div>
+    </div>
+  </div>
+
+  <script>
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const msgParam = urlParams.get('message'), errParam = urlParams.get('error');
+    if (msgParam) showAlert(msgParam, 'success');
+    if (errParam) showAlert(errParam, 'error');
+
+    function showAlert(msg, type = 'error') {
+      const box = document.getElementById('alert-box');
+      box.textContent = msg; box.className = `alert alert-${type} show`;
+    }
+    function hideAlert() { document.getElementById('alert-box').classList.remove('show'); }
+    function fillLogin(email) {
+      document.getElementById('email').value = email;
+      document.getElementById('password').value = 'Password123!';
+      hideAlert();
+    }
+    function togglePassword() {
+      const pw = document.getElementById('password');
+      pw.type = pw.type === 'password' ? 'text' : 'password';
+      const icon = document.querySelector('.toggle-pw i');
+      if (icon) { icon.setAttribute('data-lucide', pw.type === 'password' ? 'eye' : 'eye-off'); lucide.createIcons(); }
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault(); hideAlert();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const btn = document.getElementById('login-btn');
+      const btnText = document.getElementById('btn-text');
+      let valid = true;
+      if (!email) { showFieldError('email', 'Email is required.'); valid = false; }
+      else if (!/\S+@\S+\.\S+/.test(email)) { showFieldError('email', 'Enter a valid email.'); valid = false; }
+      else clearFieldError('email');
+      if (!password) { showFieldError('password', 'Password is required.'); valid = false; }
+      else clearFieldError('password');
+      if (!valid) return;
+
+      btn.disabled = true; btnText.textContent = 'Signing in...';
+      try {
+        const res = await fetch('/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+        const data = await res.json();
+        if (data.success) { btnText.textContent = 'Redirecting...'; window.location.href = data.redirect || '/dashboard'; }
+        else { showAlert(data.message || 'Login failed.'); btn.disabled = false; btnText.textContent = 'Sign In'; }
+      } catch (err) { showAlert('Network error. Is the server running?'); btn.disabled = false; btnText.textContent = 'Sign In'; }
+    });
+
+    function showFieldError(id, msg) {
+      document.getElementById(id)?.classList.add('error');
+      const el = document.getElementById(id + '-error');
+      if (el) { el.textContent = msg; el.classList.add('show'); }
+    }
+    function clearFieldError(id) {
+      document.getElementById(id)?.classList.remove('error');
+      document.getElementById(id + '-error')?.classList.remove('show');
+    }
+  </script>
+</body>
+</html>

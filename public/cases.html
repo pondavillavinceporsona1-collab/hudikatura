@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HR Cases — Hudikatura HR</title>
+  <meta name="description" content="Manage HR complaints, incidents, and disciplinary cases."/>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+
+<div class="sidebar-overlay"></div>
+<nav class="sidebar"></nav>
+
+<header class="main-header">
+  <button class="hamburger" aria-label="Toggle menu"><i data-lucide="menu"></i></button>
+  <h2>HR Cases</h2>
+  <div class="header-right">
+    <button class="btn btn-accent btn-sm" onclick="openModal('case-modal')"><i data-lucide="folder-plus"></i> New HR Case</button>
+  </div>
+</header>
+
+<main class="main-content">
+  <!-- Filter Bar -->
+  <div class="card" style="margin-bottom:1rem;padding:0.875rem 1rem">
+    <div class="filter-bar" style="margin-bottom:0">
+      <input type="text" id="case-search" class="search-input" placeholder="Search by title, case ID, or employee…" oninput="filterCases()"/>
+      <select id="case-status-filter" class="form-control" style="width:auto" onchange="filterCases()">
+        <option value="">All Status</option>
+        <option value="Filed">Filed</option>
+        <option value="Under Review">Under Review</option>
+        <option value="For Resolution">For Resolution</option>
+        <option value="Closed">Closed</option>
+        <option value="Archived">Archived</option>
+      </select>
+      <select id="case-priority-filter" class="form-control" style="width:auto" onchange="filterCases()">
+        <option value="">All Priority</option>
+        <option value="Urgent">Urgent</option>
+        <option value="High">High</option>
+        <option value="Medium">Medium</option>
+        <option value="Low">Low</option>
+      </select>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 360px;gap:1rem">
+    <!-- Cases Table -->
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Case ID</th><th>Title</th><th>Subject</th><th>Type</th><th>Priority</th><th>Status</th><th>Filed</th></tr></thead>
+          <tbody id="cases-tbody">
+            <tr><td colspan="7" class="text-center" style="padding:2.5rem"><div class="spinner" style="margin:0 auto"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Detail Panel -->
+    <div id="case-detail-panel" style="display:none">
+      <div class="card">
+        <div class="card-header">
+          <h3 id="detail-case-id"></h3>
+          <button class="btn btn-sm btn-ghost" onclick="document.getElementById('case-detail-panel').style.display='none'"><i data-lucide="x"></i></button>
+        </div>
+        <div id="detail-body"></div>
+        <div style="margin-top:1rem;padding-top:0.75rem;border-top:1px solid var(--border-light)">
+          <p style="font-size:0.73rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:0.5rem">Update Status</p>
+          <select id="update-status" class="form-control" style="margin-bottom:0.5rem">
+            <option value="Filed">Filed</option>
+            <option value="Under Review">Under Review</option>
+            <option value="For Resolution">For Resolution</option>
+            <option value="Closed">Closed</option>
+            <option value="Archived">Archived</option>
+          </select>
+          <textarea id="update-note" class="form-control" rows="2" placeholder="Add a note…" style="margin-bottom:0.5rem"></textarea>
+          <button class="btn btn-accent btn-sm" onclick="updateCaseStatus()"><i data-lucide="save" style="width:13px;height:13px"></i> Update</button>
+        </div>
+        <div style="margin-top:1rem;padding-top:0.75rem;border-top:1px solid var(--border-light)">
+          <p style="font-size:0.73rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:0.5rem">Timeline</p>
+          <div id="detail-timeline"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- New Case Modal -->
+<div class="modal-overlay" id="case-modal">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <h3><i data-lucide="folder-plus" class="lucide"></i> File New HR Case</h3>
+      <button class="modal-close" onclick="closeModal('case-modal')"><i data-lucide="x"></i></button>
+    </div>
+    <form id="case-form">
+      <div class="form-group">
+        <label>Case Title <span class="required">*</span></label>
+        <input id="case-title" class="form-control" placeholder="Brief description of the incident"/>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Case Type <span class="required">*</span></label>
+          <select id="case-type" class="form-control">
+            <option value="Misconduct">Misconduct</option>
+            <option value="Harassment">Harassment</option>
+            <option value="Tardiness">Tardiness</option>
+            <option value="Insubordination">Insubordination</option>
+            <option value="Attendance Issue">Attendance Issue</option>
+            <option value="Workplace Conflict">Workplace Conflict</option>
+            <option value="Policy Violation">Policy Violation</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Priority</label>
+          <select id="case-priority" class="form-control">
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+            <option value="High">High</option>
+            <option value="Urgent">Urgent</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Employee Subject <span class="required">*</span></label>
+          <select id="case-employee" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label>Incident Date <span class="required">*</span></label>
+          <input id="case-date" type="date" class="form-control"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description <span class="required">*</span></label>
+        <textarea id="case-desc" class="form-control" rows="4" placeholder="Describe the incident in detail…"></textarea>
+      </div>
+      <div style="display:flex;gap:0.625rem;margin-top:0.75rem">
+        <button type="submit" class="btn btn-accent"><i data-lucide="save" style="width:14px;height:14px"></i> File Case</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('case-modal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/js/sidebar.js"></script>
+<script src="/js/app.js"></script>
+<script>
+  let allCases = [];
+  let selectedCaseId = null;
+
+  const priorityColors = { Urgent:'badge-danger', High:'badge-danger', Medium:'badge-warning', Low:'badge-info' };
+  const statusColors = { Filed:'badge-info', 'Under Review':'badge-warning', 'For Resolution':'badge-purple', Closed:'badge-success', Archived:'badge-gray', Draft:'badge-gray' };
+
+  async function loadCases() {
+    const data = await apiFetch('/api/cases');
+    if (!data.success) { document.getElementById('cases-tbody').innerHTML = `<tr><td colspan="7" class="text-center text-muted">Could not load cases.</td></tr>`; return; }
+    allCases = data.cases;
+    renderCases(allCases);
+  }
+
+  function renderCases(list) {
+    const tbody = document.getElementById('cases-tbody');
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon"><i data-lucide="folder-open"></i></div><p>No cases found.</p></div></td></tr>`;
+      initIcons(); return;
+    }
+    tbody.innerHTML = list.map(c => `
+      <tr style="cursor:pointer" onclick="viewCase('${c.case_id}')">
+        <td><code style="font-size:0.72rem;background:var(--surface-2);padding:2px 5px;border-radius:4px">${c.case_id}</code></td>
+        <td style="max-width:160px"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;color:var(--text)">${c.case_title}</div></td>
+        <td>${c.subject_name}</td>
+        <td>${c.case_type}</td>
+        <td><span class="badge ${priorityColors[c.priority]||'badge-gray'}">${c.priority}</span></td>
+        <td><span class="badge ${statusColors[c.status]||'badge-gray'}">${c.status}</span></td>
+        <td>${formatDate(c.created_at)}</td>
+      </tr>
+    `).join('');
+  }
+
+  function filterCases() {
+    const q = document.getElementById('case-search').value.toLowerCase();
+    const stat = document.getElementById('case-status-filter').value;
+    const pri = document.getElementById('case-priority-filter').value;
+    renderCases(allCases.filter(c => {
+      const text = `${c.case_id} ${c.case_title} ${c.subject_name}`.toLowerCase();
+      return text.includes(q) && (!stat || c.status === stat) && (!pri || c.priority === pri);
+    }));
+  }
+
+  async function viewCase(id) {
+    selectedCaseId = id;
+    const data = await apiFetch(`/api/cases/${id}`);
+    if (!data.success) { showToast('Could not load case.', 'error'); return; }
+    const c = data.case;
+    document.getElementById('case-detail-panel').style.display = '';
+    document.getElementById('detail-case-id').textContent = c.case_id;
+    document.getElementById('update-status').value = c.status;
+    document.getElementById('detail-body').innerHTML = `
+      <h4 style="font-size:0.95rem;font-weight:600;margin-bottom:0.5rem;color:var(--text)">${c.case_title}</h4>
+      <div style="display:flex;gap:0.375rem;flex-wrap:wrap;margin-bottom:0.875rem">
+        <span class="badge ${priorityColors[c.priority]||'badge-gray'}">${c.priority}</span>
+        <span class="badge ${statusColors[c.status]||'badge-gray'}">${c.status}</span>
+        <span class="badge badge-gray">${c.case_type}</span>
+      </div>
+      <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.35rem">Subject: <strong style="color:var(--text)">${c.subject_name}</strong></div>
+      <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.75rem">Incident: <strong style="color:var(--text)">${formatDate(c.incident_date)}</strong></div>
+      <div style="font-size:0.82rem;line-height:1.7;color:var(--text-secondary)">${c.description}</div>
+    `;
+    const tl = document.getElementById('detail-timeline');
+    tl.innerHTML = !data.timeline.length
+      ? `<div class="empty-state" style="padding:0.75rem"><p style="font-size:0.75rem">No timeline entries.</p></div>`
+      : data.timeline.map(t => `
+          <div class="activity-item">
+            <div class="activity-dot"></div>
+            <div>
+              <div style="font-size:0.78rem"><strong>${t.actor_name||'System'}</strong> — ${t.action_type.replace(/_/g,' ').toLowerCase()} ${t.new_status ? `→ <strong>${t.new_status}</strong>` : ''}</div>
+              ${t.note ? `<div style="font-size:0.73rem;color:var(--text-muted);margin-top:2px">${t.note}</div>` : ''}
+              <div class="activity-time">${timeAgo(t.created_at)}</div>
+            </div>
+          </div>
+        `).join('');
+    initIcons();
+  }
+
+  async function updateCaseStatus() {
+    if (!selectedCaseId) return;
+    const body = { status: document.getElementById('update-status').value, note: document.getElementById('update-note').value };
+    const data = await apiFetch(`/api/cases/${selectedCaseId}`, 'PATCH', body);
+    if (data.success) {
+      showToast(data.message, 'success');
+      document.getElementById('update-note').value = '';
+      loadCases(); viewCase(selectedCaseId);
+    } else { showToast(data.message, 'error'); }
+  }
+
+  document.getElementById('case-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const body = {
+      case_title: document.getElementById('case-title').value.trim(),
+      case_type: document.getElementById('case-type').value,
+      priority: document.getElementById('case-priority').value,
+      employee_subject_id: document.getElementById('case-employee').value,
+      incident_date: document.getElementById('case-date').value,
+      description: document.getElementById('case-desc').value.trim(),
+    };
+    if (!body.case_title || !body.employee_subject_id || !body.incident_date || !body.description) {
+      showToast('Please fill all required fields.', 'error'); return;
+    }
+    const data = await apiFetch('/api/cases', 'POST', body);
+    if (data.success) { showToast(data.message, 'success'); closeModal('case-modal'); this.reset(); loadCases(); }
+    else { showToast(data.message, 'error'); }
+  });
+
+  async function init() {
+    const user = await loadSidebarUser();
+    if (!user) return;
+    initIcons();
+    const empData = await apiFetch('/api/employees');
+    if (empData.success) {
+      const sel = document.getElementById('case-employee');
+      empData.employees.forEach(e => { sel.innerHTML += `<option value="${e.employee_id}">${e.first_name} ${e.last_name}</option>`; });
+    }
+    document.getElementById('case-date').value = new Date().toISOString().slice(0,10);
+    loadCases();
+    if (window.location.pathname === '/cases/new') { openModal('case-modal'); }
+  }
+  init();
+</script>
+</body>
+</html>

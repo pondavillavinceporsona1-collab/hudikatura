@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Attendance — Hudikatura HR</title>
+  <meta name="description" content="View your attendance records and file leave requests."/>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<div class="sidebar-overlay"></div>
+<nav class="sidebar"></nav>
+
+<header class="main-header">
+  <button class="hamburger" aria-label="Toggle menu"><i data-lucide="menu"></i></button>
+  <h2>My Attendance</h2>
+  <div class="header-right">
+    <input type="month" id="month-picker" class="form-control" style="width:auto" onchange="loadMyAttendance()"/>
+    <button class="btn btn-accent btn-sm" onclick="openModal('leave-modal')"><i data-lucide="calendar-plus"></i> Request Leave</button>
+  </div>
+</header>
+
+<main class="main-content">
+  <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:1rem">
+    <div class="stat-card"><div class="stat-icon green"><i data-lucide="user-check"></i></div><div class="stat-body"><div class="stat-value" id="my-present">—</div><div class="stat-label">Days Present</div></div></div>
+    <div class="stat-card"><div class="stat-icon orange"><i data-lucide="clock"></i></div><div class="stat-body"><div class="stat-value" id="my-late">—</div><div class="stat-label">Days Late</div></div></div>
+    <div class="stat-card"><div class="stat-icon red"><i data-lucide="user-x"></i></div><div class="stat-body"><div class="stat-value" id="my-absent">—</div><div class="stat-label">Days Absent</div></div></div>
+    <div class="stat-card"><div class="stat-icon blue"><i data-lucide="palm-tree"></i></div><div class="stat-body"><div class="stat-value" id="my-leave">—</div><div class="stat-label">Leave Days</div></div></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 320px;gap:1rem">
+    <div class="card">
+      <div class="card-header"><h3><i data-lucide="clock" class="lucide"></i> Monthly Record</h3></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Time In</th><th>Time Out</th><th>Status</th><th>Remarks</th></tr></thead>
+          <tbody id="my-att-tbody"><tr><td colspan="5" class="text-center" style="padding:2.5rem"><div class="spinner" style="margin:0 auto"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3><i data-lucide="calendar-clock" class="lucide"></i> My Leave Requests</h3></div>
+      <div id="my-leaves-list"><div class="spinner" style="margin:2rem auto"></div></div>
+    </div>
+  </div>
+</main>
+
+<div class="modal-overlay" id="leave-modal">
+  <div class="modal">
+    <div class="modal-header"><h3><i data-lucide="calendar-plus" class="lucide"></i> File Leave Request</h3><button class="modal-close" onclick="closeModal('leave-modal')"><i data-lucide="x"></i></button></div>
+    <form id="leave-form">
+      <div class="form-group"><label>Leave Type <span class="required">*</span></label>
+        <select id="l-type" class="form-control"><option value="Vacation">Vacation Leave</option><option value="Sick">Sick Leave</option><option value="Emergency">Emergency Leave</option></select>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group"><label>Start Date <span class="required">*</span></label><input id="l-start" type="date" class="form-control"/></div>
+        <div class="form-group"><label>End Date <span class="required">*</span></label><input id="l-end" type="date" class="form-control"/></div>
+      </div>
+      <div class="form-group"><label>Reason</label><textarea id="l-reason" class="form-control" rows="3" placeholder="Briefly explain your reason…"></textarea></div>
+      <div style="display:flex;gap:0.625rem;margin-top:0.75rem">
+        <button type="submit" class="btn btn-accent"><i data-lucide="send" style="width:14px;height:14px"></i> Submit</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('leave-modal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/js/sidebar.js"></script>
+<script src="/js/app.js"></script>
+<script>
+  async function loadMyAttendance() {
+    const month = document.getElementById('month-picker').value;
+    const data = await apiFetch(`/api/my-attendance?month=${month}`);
+    const tbody = document.getElementById('my-att-tbody');
+    if (!data.success) { tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">Could not load records.</td></tr>`; return; }
+    document.getElementById('my-present').textContent = data.summary.present;
+    document.getElementById('my-late').textContent    = data.summary.late;
+    document.getElementById('my-absent').textContent  = data.summary.absent;
+    document.getElementById('my-leave').textContent   = data.summary.onLeave;
+    if (!data.records.length) { tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="empty-icon"><i data-lucide="calendar"></i></div><p>No records for this month.</p></div></td></tr>`; initIcons(); return; }
+    const sc = { Present:'badge-success', Late:'badge-warning', Absent:'badge-danger', 'On Leave':'badge-info', Holiday:'badge-gray' };
+    tbody.innerHTML = data.records.map(r => `<tr><td>${formatDate(r.date)}</td><td>${r.time_in||'—'}</td><td>${r.time_out||'—'}</td><td><span class="badge ${sc[r.status]||'badge-gray'}">${r.status}</span></td><td>${r.remarks||'—'}</td></tr>`).join('');
+  }
+
+  async function loadMyLeaves() {
+    const data = await apiFetch('/api/leave-requests');
+    const container = document.getElementById('my-leaves-list');
+    if (!data.success || !data.requests.length) { container.innerHTML = `<div class="empty-state"><div class="empty-icon"><i data-lucide="calendar-clock"></i></div><p>No leave requests yet.</p></div>`; initIcons(); return; }
+    const sc = { Pending:'badge-warning', Approved:'badge-success', Rejected:'badge-danger' };
+    container.innerHTML = data.requests.map(r => `
+      <div style="padding:0.625rem 0;border-bottom:1px solid var(--border-light)">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div><div style="font-weight:500;font-size:0.835rem;color:var(--text)">${r.leave_type} Leave</div><div style="font-size:0.73rem;color:var(--text-muted);margin-top:2px">${formatDate(r.start_date)} → ${formatDate(r.end_date)}</div></div>
+          <span class="badge ${sc[r.status]}">${r.status}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('leave-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const body = { leave_type: document.getElementById('l-type').value, start_date: document.getElementById('l-start').value, end_date: document.getElementById('l-end').value, reason: document.getElementById('l-reason').value };
+    if (!body.start_date || !body.end_date) { showToast('Please enter start and end dates.', 'error'); return; }
+    const data = await apiFetch('/api/leave-requests', 'POST', body);
+    if (data.success) { showToast(data.message, 'success'); closeModal('leave-modal'); this.reset(); loadMyLeaves(); } else { showToast(data.message, 'error'); }
+  });
+
+  async function init() {
+    const user = await loadSidebarUser();
+    if (!user) return;
+    initIcons();
+    const now = new Date();
+    document.getElementById('month-picker').value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+    loadMyAttendance(); loadMyLeaves();
+  }
+  init();
+</script>
+</body>
+</html>

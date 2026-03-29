@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>User Accounts — Hudikatura HR</title>
+  <meta name="description" content="Manage system user accounts and access control."/>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+<div class="sidebar-overlay"></div>
+<nav class="sidebar"></nav>
+
+<header class="main-header">
+  <button class="hamburger" aria-label="Toggle menu"><i data-lucide="menu"></i></button>
+  <h2>User Accounts</h2>
+  <div class="header-right">
+    <button class="btn btn-accent btn-sm" onclick="openModal('user-modal')"><i data-lucide="user-plus"></i> Create Account</button>
+  </div>
+</header>
+
+<main class="main-content">
+  <div class="card">
+    <div class="card-header">
+      <h3><i data-lucide="shield" class="lucide"></i> System Accounts</h3>
+      <input type="text" id="user-search" class="search-input" style="max-width:240px" placeholder="Search…" oninput="filterUsers()"/>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Last Login</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="users-tbody"><tr><td colspan="6" class="text-center" style="padding:2.5rem"><div class="spinner" style="margin:0 auto"></div></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<div class="modal-overlay" id="user-modal">
+  <div class="modal">
+    <div class="modal-header"><h3><i data-lucide="user-plus" class="lucide"></i> Create User Account</h3><button class="modal-close" onclick="closeModal('user-modal')"><i data-lucide="x"></i></button></div>
+    <form id="user-form">
+      <div class="form-group"><label>Link to Employee</label><select id="u-emp" class="form-control"><option value="">— Standalone account —</option></select></div>
+      <div class="form-group"><label>Email <span class="required">*</span></label><input id="u-email" type="email" class="form-control" placeholder="user@hudikatura.com"/></div>
+      <div class="form-group"><label>Password <span class="required">*</span></label><input id="u-pass" type="password" class="form-control" placeholder="Min. 6 characters"/></div>
+      <div class="form-group"><label>Role <span class="required">*</span></label>
+        <select id="u-role" class="form-control"><option value="Employee">Employee</option><option value="HR Officer">HR Officer</option><option value="Manager">Manager</option><option value="Admin">Admin</option></select>
+      </div>
+      <div style="display:flex;gap:0.625rem;margin-top:0.75rem">
+        <button type="submit" class="btn btn-accent"><i data-lucide="save" style="width:14px;height:14px"></i> Create</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('user-modal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="pw-modal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header"><h3><i data-lucide="key-round" class="lucide"></i> Reset Password</h3><button class="modal-close" onclick="closeModal('pw-modal')"><i data-lucide="x"></i></button></div>
+    <form id="pw-form">
+      <input type="hidden" id="pw-user-id"/>
+      <div class="form-group"><label>New Password <span class="required">*</span></label><input id="pw-new" type="password" class="form-control" placeholder="Min. 6 characters"/></div>
+      <div style="display:flex;gap:0.625rem;margin-top:0.75rem">
+        <button type="submit" class="btn btn-accent"><i data-lucide="key-round" style="width:14px;height:14px"></i> Reset</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('pw-modal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="id-modal">
+  <div class="modal" style="max-width:500px; text-align:center;">
+    <div class="modal-header"><h3><i data-lucide="contact" class="lucide"></i> Employee Badge Preview</h3><button class="modal-close" onclick="closeModal('id-modal')"><i data-lucide="x"></i></button></div>
+    
+    <div style="display:flex; justify-content:center; padding: 1.5rem 0; background: var(--bg-hover); border-radius: var(--radius-md); margin-bottom: 1.25rem; overflow-x: auto;">
+      
+      <div id="id-card-element" style="display: flex; gap: 1rem; align-items: flex-start; text-align: left; padding: 0.1in;">
+          
+          <div class="id-card-side" style="width: 2.125in; height: 3.375in; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.1); border-radius: 6px; padding: 0.25in 0.15in; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; position: relative; font-family: 'Inter', sans-serif; overflow: hidden;">
+            <div style="text-align:center; width: 100%; margin-bottom: 0.15in;">
+              <div style="font-weight: 800; color: #6366f1; font-size: 0.12in; text-align: center;">HUDIKATURA HR</div>
+              <div style="font-size: 0.08in; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase; text-align: center;">Employee Identification</div>
+            </div>
+            
+            <div style="width: 1.1in; height: 1.1in; background: #f8fafc; border-radius: 8px; border: 2px solid #6366f1; margin: 0 auto 0.15in auto; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            
+            <div style="text-align: center; width: 100%;">
+              <div id="id-preview-name" style="font-size: 0.14in; font-weight: 700; color: #0f172a; line-height: 1.2; word-wrap: break-word; text-align: center;">Name</div>
+              <div id="id-preview-role" style="font-size: 0.09in; color: #64748b; margin-top: 4px; text-transform:uppercase; text-align: center;">Position</div>
+            </div>
+            
+            <div style="margin-top: auto; width: 100%; text-align:center; display: flex; justify-content: center;">
+               <img id="id-barcode" style="max-width: 100%; height: auto; max-height: 0.45in; object-fit: contain;" />
+            </div>
+            
+            <div style="position: absolute; bottom: 0; left: 0; right: 0; height: 0.1in; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);"></div>
+          </div>
+
+          <div class="id-card-side" style="width: 2.125in; height: 3.375in; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.1); border-radius: 6px; padding: 0.25in 0.15in; display: flex; flex-direction: column; align-items: center; justify-content: space-between; box-sizing: border-box; position: relative; font-family: 'Inter', sans-serif; overflow: hidden;">
+            <div style="width: 100%; text-align: center; margin-top: 0.1in;">
+              <div style="font-weight: 800; color: #0f172a; font-size: 0.11in;">PROPERTY OF</div>
+              <div style="font-weight: 800; color: #6366f1; font-size: 0.13in;">HUDIKATURA</div>
+            </div>
+
+            <div style="width: 100%; text-align: center; font-size: 0.08in; color: #475569; line-height: 1.4; margin-top: 0.15in;">
+              This identification card is the property of Hudikatura. It must be worn at all times while on company premises.
+              <br><br>
+              <strong>IF FOUND, PLEASE RETURN TO:</strong><br>
+              Hudikatura HR Department<br>
+              123 Enterprise Tower, Makati City<br>
+              hr@hudikatura.com
+            </div>
+
+            <div style="width: 100%; margin-top: auto; margin-bottom: 0.25in; text-align: center;">
+              <div style="border-bottom: 1px solid #0f172a; width: 80%; margin: 0 auto; height: 0.2in;"></div>
+              <div style="font-size: 0.07in; color: #64748b; margin-top: 2px;">AUTHORIZED SIGNATURE</div>
+            </div>
+
+            <div style="position: absolute; bottom: 0; left: 0; right: 0; height: 0.1in; background: #0f172a;"></div>
+          </div>
+          
+      </div>
+    </div>
+
+    <div style="display:flex;gap:0.625rem">
+      <button class="btn btn-accent" style="flex:1" onclick="downloadID()"><i data-lucide="printer" style="width:14px;height:14px"></i> Download PDF</button>
+      <button class="btn btn-outline" style="flex:1" onclick="closeModal('id-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/sidebar.js"></script>
+<script src="/js/app.js"></script>
+<script>
+  let allUsers = [];
+  const roleColors = { Admin:'badge-danger', 'HR Officer':'badge-info', Manager:'badge-warning', Employee:'badge-success' };
+
+  async function loadUsers() {
+    const data = await apiFetch('/api/users');
+    const tbody = document.getElementById('users-tbody');
+    if (!data.success) { tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Could not load users.</td></tr>`; return; }
+    allUsers = data.users;
+    renderUsers(allUsers);
+  }
+
+  function renderUsers(list) {
+    const tbody = document.getElementById('users-tbody');
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="empty-icon"><i data-lucide="shield"></i></div><p>No users found.</p></div></td></tr>`;
+      initIcons(); return;
+    }
+    tbody.innerHTML = list.map(u => `
+      <tr>
+        <td><div style="display:flex;align-items:center;gap:0.6rem">
+          <div style="width:30px;height:30px;border-radius:var(--radius-sm);background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:600;flex-shrink:0">${(u.full_name||u.email).slice(0,2).toUpperCase()}</div>
+          <div><div style="font-weight:500;font-size:0.835rem;color:var(--text)">${u.full_name||'—'}</div><div style="font-size:0.7rem;color:var(--text-muted)">${u.position||'No employee linked'}</div></div>
+        </div></td>
+        <td>${u.email}</td>
+        <td><span class="badge ${roleColors[u.role]||'badge-gray'}">${u.role}</span></td>
+        <td>${u.last_login ? formatDate(u.last_login) : 'Never'}</td>
+        <td><span class="badge ${u.status==='Active'?'badge-success':'badge-danger'}">${u.status}</span></td>
+        <td><div style="display:flex;gap:0.25rem;flex-wrap:wrap">
+          ${u.employee_id ? `<button class="btn btn-sm btn-outline" onclick="openIDPreview('${u.employee_id}', '${(u.full_name||'').replace(/'/g,"\\'").trim()}', '${(u.position||'').replace(/'/g,"\\'").trim()}')" title="Print ID Badge"><i data-lucide="contact" style="width:12px;height:12px"></i> Badge</button>` : ''}
+          <button class="btn btn-sm btn-outline" onclick="openResetPw(${u.user_id})"><i data-lucide="key-round" style="width:12px;height:12px"></i> Reset</button>
+          <button class="btn btn-sm ${u.status==='Active'?'btn-danger':'btn-success'}" onclick="toggleUser(${u.user_id},'${(u.full_name||u.email).replace(/'/g,"\\'")}')">
+            ${u.status==='Active'?'<i data-lucide="user-x" style="width:12px;height:12px"></i>':'<i data-lucide="user-check" style="width:12px;height:12px"></i>'}
+          </button>
+        </div></td>
+      </tr>
+    `).join('');
+    initIcons();
+  }
+
+  function filterUsers() {
+    const q = document.getElementById('user-search').value.toLowerCase();
+    renderUsers(allUsers.filter(u => `${u.full_name||''} ${u.email} ${u.role}`.toLowerCase().includes(q)));
+  }
+
+  function openResetPw(id) { document.getElementById('pw-user-id').value = id; document.getElementById('pw-new').value = ''; openModal('pw-modal'); }
+
+  document.getElementById('pw-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const data = await apiFetch(`/api/users/${document.getElementById('pw-user-id').value}/reset-password`, 'PATCH', { new_password: document.getElementById('pw-new').value });
+    if (data.success) { showToast(data.message, 'success'); closeModal('pw-modal'); } else { showToast(data.message, 'error'); }
+  });
+
+  async function toggleUser(id, name) {
+    if (!confirm(`Toggle account status for ${name}?`)) return;
+    const data = await apiFetch(`/api/users/${id}/toggle`, 'PATCH');
+    if (data.success) { showToast(`${name} is now ${data.status}.`, 'success'); loadUsers(); } else { showToast(data.message, 'error'); }
+  }
+
+  let currentBadgeId = '';
+  function openIDPreview(empId, name, position) {
+    currentBadgeId = empId;
+    document.getElementById('id-preview-name').textContent = name;
+    document.getElementById('id-preview-role').textContent = position;
+    
+    JsBarcode("#id-barcode", empId, {
+      format: "CODE128",
+      lineColor: "#0f172a",
+      width: 2, 
+      height: 40,
+      displayValue: true,
+      fontSize: 14,
+      fontOptions: "bold",
+      textMargin: 4,
+      margin: 0
+    });
+    
+    openModal('id-modal');
+  }
+
+  function downloadID() {
+    const originalElement = document.getElementById('id-card-element');
+    const filename = `${currentBadgeId || 'Employee'}_Badge.pdf`;
+    
+    const wrapper = document.createElement('div');
+    wrapper.style.position = 'fixed';
+    wrapper.style.top = '0';
+    wrapper.style.left = '-9999px';
+    wrapper.style.zIndex = '-9999';
+    wrapper.style.background = '#ffffff';
+    wrapper.style.width = '2.125in'; 
+    
+    // Create a fresh container to avoid cloning invisible text nodes (newlines/spaces in HTML) 
+    // which add hidden pixels of height and cause the blank middle page!
+    const cloneContainer = document.createElement('div');
+    cloneContainer.style.display = 'block';
+    cloneContainer.style.padding = '0';
+    cloneContainer.style.margin = '0';
+    cloneContainer.style.border = 'none';
+
+    const sides = originalElement.querySelectorAll('.id-card-side');
+    sides.forEach((side, index) => {
+        const sideClone = side.cloneNode(true);
+        
+        // Force strict exact dimensions
+        sideClone.style.width = '2.125in';
+        sideClone.style.height = '3.375in';
+        sideClone.style.boxShadow = 'none'; 
+        sideClone.style.borderRadius = '0'; 
+        sideClone.style.margin = '0';
+        sideClone.style.boxSizing = 'border-box';
+        
+        // Add explicit page break class BEFORE the back side
+        if (index === 1) {
+            sideClone.classList.add('pdf-break-before');
+        }
+        
+        cloneContainer.appendChild(sideClone);
+    });
+
+    wrapper.appendChild(cloneContainer);
+    document.body.appendChild(wrapper);
+
+    const opt = {
+      margin: 0,
+      filename: filename,
+      image: { type: 'png' }, 
+      html2canvas: { scale: 4, useCORS: true, letterRendering: true, backgroundColor: '#ffffff', scrollY: 0 },
+      jsPDF: { unit: 'in', format: [2.125, 3.375], orientation: 'portrait' },
+      pagebreak: { mode: 'css', before: '.pdf-break-before' }
+    };
+    
+    const btn = document.querySelector('#id-modal .btn-accent');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = `<div class="spinner" style="width:14px;height:14px;border-width:2px;border-top-color:#fff;display:inline-block;vertical-align:middle;margin-right:4px;"></div> Generating...`;
+    btn.disabled = true;
+
+    html2pdf().set(opt).from(cloneContainer).save().then(() => {
+      document.body.removeChild(wrapper);
+      showToast('ID downloaded successfully!', 'success');
+      btn.innerHTML = originalText;
+      btn.disabled = false;
+      closeModal('id-modal');
+    }).catch(err => {
+      if(document.body.contains(wrapper)) document.body.removeChild(wrapper);
+      btn.innerHTML = originalText;
+      btn.disabled = false;
+      showToast('Error generating PDF', 'error');
+      console.error(err);
+    });
+  }
+
+  document.getElementById('user-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const body = { employee_id: document.getElementById('u-emp').value||null, email: document.getElementById('u-email').value.trim(), password: document.getElementById('u-pass').value, role: document.getElementById('u-role').value };
+    if (!body.email || !body.password) { showToast('Email and password are required.','error'); return; }
+    const data = await apiFetch('/api/users','POST',body);
+    if (data.success) { showToast(data.message,'success'); closeModal('user-modal'); this.reset(); loadUsers(); } else { showToast(data.message,'error'); }
+  });
+
+  async function init() {
+    const user = await loadSidebarUser();
+    if (!user) return;
+    initIcons();
+    loadUsers();
+    const empData = await apiFetch('/api/employees');
+    if (empData.success) {
+      const sel = document.getElementById('u-emp');
+      empData.employees.forEach(e => { sel.innerHTML += `<option value="${e.employee_id}">${e.first_name} ${e.last_name} (${e.employee_id})</option>`; });
+    }
+  }
+  init();
+</script>
+</body>
+</html>

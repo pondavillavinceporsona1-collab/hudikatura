@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Performance Evaluation — Hudikatura HR</title>
+  <meta name="description" content="Manage performance evaluation cycles and rate employees."/>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<div class="sidebar-overlay"></div>
+<nav class="sidebar"></nav>
+
+<header class="main-header">
+  <button class="hamburger" aria-label="Toggle menu"><i data-lucide="menu"></i></button>
+  <h2>Performance Evaluation</h2>
+  <div class="header-right">
+    <button class="btn btn-accent btn-sm" id="new-cycle-btn" style="display:none" onclick="openModal('cycle-modal')"><i data-lucide="plus"></i> New Cycle</button>
+  </div>
+</header>
+
+<main class="main-content">
+  <div style="display:grid;grid-template-columns:280px 1fr;gap:1rem">
+    <div class="card">
+      <div class="card-header"><h3><i data-lucide="star" class="lucide"></i> Evaluation Cycles</h3></div>
+      <div id="cycles-list"><div class="spinner" style="margin:2rem auto"></div></div>
+    </div>
+    <div>
+      <div id="eval-placeholder" class="card" style="display:flex;align-items:center;justify-content:center;min-height:280px">
+        <div class="empty-state"><div class="empty-icon"><i data-lucide="star"></i></div><p>Select an evaluation cycle to view evaluations.</p></div>
+      </div>
+      <div id="eval-panel" style="display:none">
+        <div class="card">
+          <div class="card-header">
+            <h3 id="eval-cycle-name"></h3>
+            <button class="btn btn-sm btn-accent" id="add-eval-btn" onclick="openModal('eval-modal')"><i data-lucide="plus" style="width:13px;height:13px"></i> Evaluate</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Employee</th><th>Department</th><th>Score</th><th>Rating</th><th>Recommendation</th><th>Submitted</th></tr></thead>
+              <tbody id="eval-tbody"><tr><td colspan="6" class="text-center" style="padding:2rem"><div class="spinner" style="margin:0 auto"></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="modal-overlay" id="cycle-modal">
+  <div class="modal">
+    <div class="modal-header"><h3><i data-lucide="plus" class="lucide"></i> New Evaluation Cycle</h3><button class="modal-close" onclick="closeModal('cycle-modal')"><i data-lucide="x"></i></button></div>
+    <form id="cycle-form">
+      <div class="form-group"><label>Cycle Name <span class="required">*</span></label><input id="c-name" class="form-control" placeholder="e.g. Q1 2026 Performance Review"/></div>
+      <div class="form-row cols-2">
+        <div class="form-group"><label>Period Start <span class="required">*</span></label><input id="c-start" type="date" class="form-control"/></div>
+        <div class="form-group"><label>Period End <span class="required">*</span></label><input id="c-end" type="date" class="form-control"/></div>
+      </div>
+      <div style="display:flex;gap:0.625rem;margin-top:0.75rem">
+        <button type="submit" class="btn btn-accent"><i data-lucide="save" style="width:14px;height:14px"></i> Create</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('cycle-modal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="eval-modal">
+  <div class="modal">
+    <div class="modal-header"><h3><i data-lucide="star" class="lucide"></i> Evaluate Employee</h3><button class="modal-close" onclick="closeModal('eval-modal')"><i data-lucide="x"></i></button></div>
+    <form id="eval-form">
+      <input type="hidden" id="eval-cycle-id"/>
+      <div class="form-group"><label>Employee <span class="required">*</span></label><select id="eval-emp" class="form-control"></select></div>
+      <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.625rem">Rate each category from 1 (Poor) to 5 (Outstanding)</p>
+      <div class="form-row cols-2">
+        <div class="form-group"><label>Work Quality</label><input id="s-quality" type="number" class="form-control" min="1" max="5" placeholder="1–5"/></div>
+        <div class="form-group"><label>Punctuality</label><input id="s-punct" type="number" class="form-control" min="1" max="5" placeholder="1–5"/></div>
+        <div class="form-group"><label>Teamwork</label><input id="s-team" type="number" class="form-control" min="1" max="5" placeholder="1–5"/></div>
+        <div class="form-group"><label>Communication</label><input id="s-comm" type="number" class="form-control" min="1" max="5" placeholder="1–5"/></div>
+        <div class="form-group"><label>Initiative</label><input id="s-init" type="number" class="form-control" min="1" max="5" placeholder="1–5"/></div>
+      </div>
+      <div class="form-group"><label>Recommendation</label>
+        <select id="s-rec" class="form-control">
+          <option value="Regularize">Regularize</option><option value="Continue Probation">Continue Probation</option>
+          <option value="Promote">Promote</option><option value="Terminate">Terminate</option><option value="No Action">No Action</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Manager Comments</label><textarea id="s-comments" class="form-control" rows="3" placeholder="Overall remarks…"></textarea></div>
+      <div style="display:flex;gap:0.625rem;margin-top:0.75rem">
+        <button type="submit" class="btn btn-accent"><i data-lucide="send" style="width:14px;height:14px"></i> Submit</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('eval-modal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/js/sidebar.js"></script>
+<script src="/js/app.js"></script>
+<script>
+  let selectedCycleId = null;
+  let currentUser = null;
+
+  async function loadCycles() {
+    const data = await apiFetch('/api/evaluation-cycles');
+    const list = document.getElementById('cycles-list');
+    if (!data.success || !data.cycles.length) {
+      list.innerHTML = `<div class="empty-state"><div class="empty-icon"><i data-lucide="star"></i></div><p>No cycles yet.</p></div>`;
+      initIcons(); return;
+    }
+    list.innerHTML = data.cycles.map(c => `
+      <div onclick="selectCycle(${c.cycle_id},'${c.cycle_name.replace(/'/g,"\\'")}')" id="cycle-item-${c.cycle_id}"
+        style="padding:0.75rem;cursor:pointer;border-bottom:1px solid var(--border-light);transition:background var(--transition)"
+        onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background=selectedCycleId===${c.cycle_id}?'var(--surface-2)':''">
+        <div style="font-weight:500;font-size:0.835rem;color:var(--text)">${c.cycle_name}</div>
+        <div style="font-size:0.73rem;color:var(--text-muted);margin-top:2px">${formatDate(c.period_start)} – ${formatDate(c.period_end)}</div>
+        <div style="display:flex;gap:0.375rem;margin-top:4px">
+          <span class="badge ${c.status==='Open'?'badge-success':'badge-gray'}">${c.status}</span>
+          <span class="badge badge-info">${c.eval_count} eval(s)</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function selectCycle(id, name) {
+    selectedCycleId = id;
+    document.querySelectorAll('[id^="cycle-item-"]').forEach(el => el.style.background = '');
+    const item = document.getElementById(`cycle-item-${id}`);
+    if (item) item.style.background = 'var(--surface-2)';
+    document.getElementById('eval-placeholder').style.display = 'none';
+    document.getElementById('eval-panel').style.display = '';
+    document.getElementById('eval-cycle-name').textContent = name;
+    document.getElementById('eval-cycle-id').value = id;
+    const data = await apiFetch(`/api/evaluations/${id}`);
+    const tbody = document.getElementById('eval-tbody');
+    if (!data.success || !data.evaluations.length) {
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="empty-icon"><i data-lucide="star"></i></div><p>No evaluations submitted yet.</p></div></td></tr>`;
+      initIcons(); return;
+    }
+    const rc = { Outstanding:'badge-success', 'Very Satisfactory':'badge-info', Satisfactory:'badge-warning', Unsatisfactory:'badge-danger', Poor:'badge-danger' };
+    tbody.innerHTML = data.evaluations.map(e => `
+      <tr>
+        <td><strong style="color:var(--text)">${e.employee_name}</strong></td>
+        <td>${e.department_name||'—'}</td>
+        <td style="font-weight:600">${e.overall_score ? parseFloat(e.overall_score).toFixed(2) : '—'} / 5</td>
+        <td><span class="badge ${rc[e.overall_rating]||'badge-gray'}">${e.overall_rating||'—'}</span></td>
+        <td>${e.recommendation||'—'}</td>
+        <td>${e.submitted_at ? formatDate(e.submitted_at) : '—'}</td>
+      </tr>
+    `).join('');
+  }
+
+  document.getElementById('cycle-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const body = { cycle_name: document.getElementById('c-name').value.trim(), period_start: document.getElementById('c-start').value, period_end: document.getElementById('c-end').value };
+    if (!body.cycle_name || !body.period_start || !body.period_end) { showToast('Please fill all fields.', 'error'); return; }
+    const data = await apiFetch('/api/evaluation-cycles', 'POST', body);
+    if (data.success) { showToast(data.message, 'success'); closeModal('cycle-modal'); this.reset(); loadCycles(); }
+    else { showToast(data.message, 'error'); }
+  });
+
+  document.getElementById('eval-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const body = {
+      cycle_id: document.getElementById('eval-cycle-id').value, employee_id: document.getElementById('eval-emp').value,
+      work_quality_score: document.getElementById('s-quality').value, punctuality_score: document.getElementById('s-punct').value,
+      teamwork_score: document.getElementById('s-team').value, communication_score: document.getElementById('s-comm').value,
+      initiative_score: document.getElementById('s-init').value, recommendation: document.getElementById('s-rec').value,
+      manager_comments: document.getElementById('s-comments').value,
+    };
+    const scores = [body.work_quality_score, body.punctuality_score, body.teamwork_score, body.communication_score, body.initiative_score];
+    if (scores.some(s => !s || s < 1 || s > 5)) { showToast('All scores must be between 1 and 5.', 'error'); return; }
+    const data = await apiFetch('/api/evaluations', 'POST', body);
+    if (data.success) { showToast(data.message, 'success'); closeModal('eval-modal'); if (selectedCycleId) selectCycle(selectedCycleId, document.getElementById('eval-cycle-name').textContent); }
+    else { showToast(data.message, 'error'); }
+  });
+
+  async function init() {
+    currentUser = await loadSidebarUser();
+    if (!currentUser) return;
+    initIcons();
+    if (['Admin','HR Officer'].includes(currentUser.role)) document.getElementById('new-cycle-btn').style.display = '';
+    loadCycles();
+    const empData = await apiFetch('/api/employees');
+    if (empData.success) {
+      const sel = document.getElementById('eval-emp');
+      empData.employees.forEach(e => { sel.innerHTML += `<option value="${e.employee_id}">${e.first_name} ${e.last_name}</option>`; });
+    }
+  }
+  init();
+</script>
+</body>
+</html>

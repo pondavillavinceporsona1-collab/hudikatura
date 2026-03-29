@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Evaluation — Hudikatura HR</title>
+  <meta name="description" content="View your performance evaluation results."/>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<div class="sidebar-overlay"></div>
+<nav class="sidebar"></nav>
+
+<header class="main-header">
+  <button class="hamburger" aria-label="Toggle menu"><i data-lucide="menu"></i></button>
+  <h2>My Evaluation</h2>
+  <div class="header-right"></div>
+</header>
+
+<main class="main-content">
+  <div id="eval-container"><div class="spinner" style="margin:4rem auto"></div></div>
+</main>
+
+<script src="/js/sidebar.js"></script>
+<script src="/js/app.js"></script>
+<script>
+  function scoreBar(score, max=5) {
+    const pct = Math.round((score/max)*100);
+    const color = pct >= 80 ? 'var(--success)' : pct >= 60 ? 'var(--warning)' : 'var(--danger)';
+    return `
+      <div style="display:flex;align-items:center;gap:0.625rem">
+        <div style="flex:1;height:6px;background:var(--surface-3);border-radius:3px;overflow:hidden">
+          <div style="width:${pct}%;height:100%;background:${color};border-radius:3px;transition:width 0.6s ease"></div>
+        </div>
+        <span style="font-weight:600;min-width:2rem;font-size:0.82rem">${score}/5</span>
+      </div>
+    `;
+  }
+
+  async function loadEvaluations() {
+    const data = await apiFetch('/api/my-evaluation');
+    const container = document.getElementById('eval-container');
+    if (!data.success || !data.evaluations.length) {
+      container.innerHTML = `<div class="empty-state" style="margin-top:4rem"><div class="empty-icon"><i data-lucide="star"></i></div><p>No evaluations on record yet. Your manager will evaluate you during a review cycle.</p></div>`;
+      initIcons(); return;
+    }
+    const rc = { Outstanding:'badge-success', 'Very Satisfactory':'badge-info', Satisfactory:'badge-warning', Unsatisfactory:'badge-danger', Poor:'badge-danger' };
+    container.innerHTML = data.evaluations.map(e => `
+      <div class="card" style="margin-bottom:1rem">
+        <div class="card-header">
+          <div>
+            <h3><i data-lucide="star" class="lucide"></i> ${e.cycle_name}</h3>
+            <div style="font-size:0.73rem;color:var(--text-muted);margin-top:2px">${formatDate(e.period_start)} – ${formatDate(e.period_end)}</div>
+          </div>
+          <span class="badge ${rc[e.overall_rating]||'badge-gray'}" style="font-size:0.78rem;padding:0.25rem 0.75rem">${e.overall_rating||'—'}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
+          <div>
+            <p style="font-size:0.7rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.75rem">Category Scores</p>
+            <div style="display:flex;flex-direction:column;gap:0.625rem">
+              <div><div style="font-size:0.78rem;margin-bottom:0.2rem;font-weight:500;color:var(--text)">Work Quality</div>${scoreBar(e.work_quality_score)}</div>
+              <div><div style="font-size:0.78rem;margin-bottom:0.2rem;font-weight:500;color:var(--text)">Punctuality</div>${scoreBar(e.punctuality_score)}</div>
+              <div><div style="font-size:0.78rem;margin-bottom:0.2rem;font-weight:500;color:var(--text)">Teamwork</div>${scoreBar(e.teamwork_score)}</div>
+              <div><div style="font-size:0.78rem;margin-bottom:0.2rem;font-weight:500;color:var(--text)">Communication</div>${scoreBar(e.communication_score)}</div>
+              <div><div style="font-size:0.78rem;margin-bottom:0.2rem;font-weight:500;color:var(--text)">Initiative</div>${scoreBar(e.initiative_score)}</div>
+            </div>
+          </div>
+          <div>
+            <div style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%);padding:1.25rem;border-radius:var(--radius-lg);color:#fff;text-align:center;margin-bottom:0.875rem">
+              <div style="font-size:0.73rem;opacity:0.5;text-transform:uppercase;letter-spacing:1px;font-weight:600">Overall Score</div>
+              <div style="font-size:2.5rem;font-weight:700;margin:0.2rem 0;letter-spacing:-0.5px">${parseFloat(e.overall_score).toFixed(2)}</div>
+              <div style="font-size:0.78rem;opacity:0.6">out of 5.00</div>
+            </div>
+            ${e.recommendation ? `<div style="background:var(--surface-2);padding:0.75rem;border-radius:var(--radius-sm);margin-bottom:0.625rem"><div style="font-size:0.68rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;font-weight:600">Recommendation</div><div style="font-weight:600;margin-top:0.2rem;font-size:0.835rem;color:var(--text)">${e.recommendation}</div></div>` : ''}
+            ${e.manager_comments ? `<div style="background:var(--surface-2);padding:0.75rem;border-radius:var(--radius-sm)"><div style="font-size:0.68rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;font-weight:600">Manager Comments</div><div style="font-size:0.82rem;margin-top:0.3rem;line-height:1.6;color:var(--text-secondary)">${e.manager_comments}</div></div>` : ''}
+          </div>
+        </div>
+        <div style="margin-top:0.875rem;font-size:0.73rem;color:var(--text-muted)">Evaluated on ${formatDate(e.submitted_at)}</div>
+      </div>
+    `).join('');
+    initIcons();
+  }
+
+  async function init() {
+    const user = await loadSidebarUser();
+    if (!user) return;
+    initIcons();
+    loadEvaluations();
+  }
+  init();
+</script>
+</body>
+</html>

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Attendance — Hudikatura HR</title>
+  <meta name="description" content="Track daily attendance and manage leave requests."/>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+
+<div class="sidebar-overlay"></div>
+<nav class="sidebar"></nav>
+
+<header class="main-header">
+  <button class="hamburger" aria-label="Toggle menu"><i data-lucide="menu"></i></button>
+  <h2>Attendance</h2>
+  <div class="header-right">
+    <input type="date" id="date-picker" class="form-control" style="width:auto" onchange="loadAttendance()"/>
+    <button class="btn btn-accent btn-sm" id="log-btn" style="display:none" onclick="openModal('log-modal')">
+      <i data-lucide="plus"></i> Log Attendance
+    </button>
+  </div>
+</header>
+
+<main class="main-content">
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-daily" onclick="switchTab('daily')">
+      <i data-lucide="calendar" style="width:14px;height:14px"></i> Daily Log
+    </button>
+    <button class="tab-btn" id="tab-leave" onclick="switchTab('leave')">
+      <i data-lucide="calendar-clock" style="width:14px;height:14px"></i> Leave Requests
+    </button>
+  </div>
+
+  <!-- Daily Tab -->
+  <div id="panel-daily">
+    <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:1rem" id="att-summary">
+      <div class="stat-card"><div class="stat-icon green"><i data-lucide="user-check"></i></div><div class="stat-body"><div class="stat-value" id="cnt-present">—</div><div class="stat-label">Present</div></div></div>
+      <div class="stat-card"><div class="stat-icon orange"><i data-lucide="clock"></i></div><div class="stat-body"><div class="stat-value" id="cnt-late">—</div><div class="stat-label">Late</div></div></div>
+      <div class="stat-card"><div class="stat-icon red"><i data-lucide="user-x"></i></div><div class="stat-body"><div class="stat-value" id="cnt-absent">—</div><div class="stat-label">Absent</div></div></div>
+      <div class="stat-card"><div class="stat-icon blue"><i data-lucide="palm-tree"></i></div><div class="stat-body"><div class="stat-value" id="cnt-leave">—</div><div class="stat-label">On Leave</div></div></div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Employee</th><th>Department</th><th>Time In</th><th>Time Out</th><th>Status</th><th>Remarks</th></tr>
+          </thead>
+          <tbody id="att-tbody">
+            <tr><td colspan="6" class="text-center" style="padding:2.5rem"><div class="spinner" style="margin:0 auto"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leave Tab -->
+  <div id="panel-leave" style="display:none">
+    <div class="card">
+      <div class="card-header">
+        <h3><i data-lucide="calendar-clock" class="lucide"></i> Leave Requests</h3>
+        <select id="leave-status-filter" class="form-control" style="width:auto" onchange="filterLeaves()">
+          <option value="">All Status</option>
+          <option value="Pending">Pending</option>
+          <option value="Approved">Approved</option>
+          <option value="Rejected">Rejected</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Employee</th><th>Type</th><th>Start</th><th>End</th><th>Reason</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="leave-tbody">
+            <tr><td colspan="7" class="text-center" style="padding:2.5rem"><div class="spinner" style="margin:0 auto"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Log Attendance Modal -->
+<div class="modal-overlay" id="log-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3><i data-lucide="clock" class="lucide"></i> Log Attendance</h3>
+      <button class="modal-close" onclick="closeModal('log-modal')"><i data-lucide="x"></i></button>
+    </div>
+    <form id="log-form">
+      <div class="form-group">
+        <label>Employee <span class="required">*</span></label>
+        <select id="log-emp" class="form-control"></select>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Date <span class="required">*</span></label>
+          <input id="log-date" type="date" class="form-control"/>
+        </div>
+        <div class="form-group">
+          <label>Status <span class="required">*</span></label>
+          <select id="log-status" class="form-control">
+            <option value="Present">Present</option>
+            <option value="Late">Late</option>
+            <option value="Absent">Absent</option>
+            <option value="On Leave">On Leave</option>
+            <option value="Holiday">Holiday</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Time In</label>
+          <input id="log-time-in" type="time" class="form-control"/>
+        </div>
+        <div class="form-group">
+          <label>Time Out</label>
+          <input id="log-time-out" type="time" class="form-control"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Remarks</label>
+        <textarea id="log-remarks" class="form-control" rows="2" placeholder="Optional notes…"></textarea>
+      </div>
+      <div style="display:flex;gap:0.625rem;margin-top:0.75rem">
+        <button type="submit" class="btn btn-accent"><i data-lucide="save" style="width:14px;height:14px"></i> Save</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('log-modal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/js/sidebar.js"></script>
+<script src="/js/app.js"></script>
+<script>
+  let allLeaves = [];
+
+  function switchTab(tab) {
+    document.getElementById('panel-daily').style.display = tab === 'daily' ? '' : 'none';
+    document.getElementById('panel-leave').style.display = tab === 'leave' ? '' : 'none';
+    document.getElementById('tab-daily').classList.toggle('active', tab === 'daily');
+    document.getElementById('tab-leave').classList.toggle('active', tab === 'leave');
+  }
+
+  async function loadAttendance() {
+    const date = document.getElementById('date-picker').value;
+    const data = await apiFetch(`/api/attendance?date=${date}`);
+    const tbody = document.getElementById('att-tbody');
+    if (!data.success) {
+      tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Could not load records.</td></tr>`;
+      return;
+    }
+    document.getElementById('cnt-present').textContent = data.summary.present;
+    document.getElementById('cnt-late').textContent    = data.summary.late;
+    document.getElementById('cnt-absent').textContent  = data.summary.absent;
+    document.getElementById('cnt-leave').textContent   = data.summary.onLeave;
+
+    if (!data.records.length) {
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="empty-icon"><i data-lucide="calendar"></i></div><p>No attendance records for this date.</p></div></td></tr>`;
+      initIcons(); return;
+    }
+    const statusColors = { Present:'badge-success', Late:'badge-warning', Absent:'badge-danger', 'On Leave':'badge-info', Holiday:'badge-gray' };
+    tbody.innerHTML = data.records.map(r => `
+      <tr>
+        <td><strong style="color:var(--text)">${r.full_name}</strong><br/><span style="font-size:0.7rem;color:var(--text-muted)">${r.employee_id}</span></td>
+        <td>${r.department_name || '—'}</td>
+        <td>${r.time_in || '—'}</td>
+        <td>${r.time_out || '—'}</td>
+        <td><span class="badge ${statusColors[r.status]||'badge-gray'}">${r.status}</span></td>
+        <td>${r.remarks || '—'}</td>
+      </tr>
+    `).join('');
+  }
+
+  async function loadLeaveRequests() {
+    const data = await apiFetch('/api/leave-requests');
+    if (!data.success) return;
+    allLeaves = data.requests;
+    renderLeaves(allLeaves);
+  }
+
+  function filterLeaves() {
+    const f = document.getElementById('leave-status-filter').value;
+    renderLeaves(f ? allLeaves.filter(l => l.status === f) : allLeaves);
+  }
+
+  function renderLeaves(list) {
+    const tbody = document.getElementById('leave-tbody');
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon"><i data-lucide="calendar-clock"></i></div><p>No leave requests.</p></div></td></tr>`;
+      initIcons(); return;
+    }
+    const statusColors = { Pending:'badge-warning', Approved:'badge-success', Rejected:'badge-danger' };
+    tbody.innerHTML = list.map(r => `
+      <tr>
+        <td><strong style="color:var(--text)">${r.employee_name}</strong></td>
+        <td>${r.leave_type}</td>
+        <td>${formatDate(r.start_date)}</td>
+        <td>${formatDate(r.end_date)}</td>
+        <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.reason||'—'}</td>
+        <td><span class="badge ${statusColors[r.status]||'badge-gray'}">${r.status}</span></td>
+        <td>
+          ${r.status === 'Pending' ? `
+            <div style="display:flex;gap:0.25rem">
+              <button class="btn btn-sm btn-success" onclick="reviewLeave(${r.leave_id},'Approved')"><i data-lucide="check" style="width:12px;height:12px"></i> Approve</button>
+              <button class="btn btn-sm btn-danger" onclick="reviewLeave(${r.leave_id},'Rejected')"><i data-lucide="x" style="width:12px;height:12px"></i> Reject</button>
+            </div>` : '—'}
+        </td>
+      </tr>
+    `).join('');
+    initIcons();
+  }
+
+  async function reviewLeave(id, status) {
+    const data = await apiFetch(`/api/leave-requests/${id}`, 'PATCH', { status });
+    if (data.success) { showToast(data.message, 'success'); loadLeaveRequests(); }
+    else { showToast(data.message, 'error'); }
+  }
+
+  document.getElementById('log-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const body = {
+      employee_id: document.getElementById('log-emp').value,
+      date:        document.getElementById('log-date').value,
+      time_in:     document.getElementById('log-time-in').value || null,
+      time_out:    document.getElementById('log-time-out').value || null,
+      status:      document.getElementById('log-status').value,
+      remarks:     document.getElementById('log-remarks').value,
+    };
+    const data = await apiFetch('/api/attendance', 'POST', body);
+    if (data.success) {
+      showToast(data.message, 'success'); closeModal('log-modal'); loadAttendance();
+    } else { showToast(data.message, 'error'); }
+  });
+
+  async function init() {
+    const user = await loadSidebarUser();
+    if (!user) return;
+    initIcons();
+
+    const today = new Date().toISOString().slice(0,10);
+    document.getElementById('date-picker').value = today;
+    document.getElementById('log-date').value = today;
+
+    if (['Admin','HR Officer'].includes(user.role)) {
+      document.getElementById('log-btn').style.display = '';
+      const empData = await apiFetch('/api/employees');
+      if (empData.success) {
+        const sel = document.getElementById('log-emp');
+        empData.employees.forEach(e => {
+          sel.innerHTML += `<option value="${e.employee_id}">${e.first_name} ${e.last_name}</option>`;
+        });
+      }
+    }
+    loadAttendance();
+    loadLeaveRequests();
+
+    if (window.location.pathname.includes('leave-requests')) {
+      switchTab('leave');
+    }
+  }
+  init();
+</script>
+</body>
+</html>

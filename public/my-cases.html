@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Cases — Hudikatura HR</title>
+  <meta name="description" content="View your HR cases and file a complaint."/>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<div class="sidebar-overlay"></div>
+<nav class="sidebar"></nav>
+
+<header class="main-header">
+  <button class="hamburger" aria-label="Toggle menu"><i data-lucide="menu"></i></button>
+  <h2>My Cases</h2>
+  <div class="header-right">
+    <button class="btn btn-accent btn-sm" onclick="openModal('complaint-modal')"><i data-lucide="file-text"></i> File a Complaint</button>
+  </div>
+</header>
+
+<main class="main-content">
+  <div id="cases-container"><div class="spinner" style="margin:4rem auto"></div></div>
+</main>
+
+<div class="modal-overlay" id="complaint-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header"><h3><i data-lucide="file-text" class="lucide"></i> File a Complaint</h3><button class="modal-close" onclick="closeModal('complaint-modal')"><i data-lucide="x"></i></button></div>
+    <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:1rem">Your complaint will be reviewed by the HR department in confidence.</p>
+    <form id="complaint-form">
+      <div class="form-group"><label>Issue Title <span class="required">*</span></label><input id="cp-title" class="form-control" placeholder="Brief description of the issue"/></div>
+      <div class="form-row cols-2">
+        <div class="form-group"><label>Issue Type <span class="required">*</span></label>
+          <select id="cp-type" class="form-control"><option value="Harassment">Harassment</option><option value="Workplace Conflict">Workplace Conflict</option><option value="Policy Violation">Policy Violation</option><option value="Other">Other</option></select>
+        </div>
+        <div class="form-group"><label>Incident Date <span class="required">*</span></label><input id="cp-date" type="date" class="form-control"/></div>
+      </div>
+      <div class="form-group"><label>Details <span class="required">*</span></label><textarea id="cp-desc" class="form-control" rows="4" placeholder="Describe the incident clearly and factually…"></textarea></div>
+      <div style="display:flex;gap:0.625rem;margin-top:0.75rem">
+        <button type="submit" class="btn btn-accent"><i data-lucide="send" style="width:14px;height:14px"></i> Submit</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('complaint-modal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/js/sidebar.js"></script>
+<script src="/js/app.js"></script>
+<script>
+  const statusColors = { Filed:'badge-info', 'Under Review':'badge-warning', 'For Resolution':'badge-purple', Closed:'badge-success', Archived:'badge-gray', Draft:'badge-gray' };
+
+  async function loadMyCases() {
+    const data = await apiFetch('/api/my-cases');
+    const container = document.getElementById('cases-container');
+    if (!data.success || !data.cases.length) {
+      container.innerHTML = `<div class="empty-state" style="margin-top:4rem"><div class="empty-icon"><i data-lucide="folder-open"></i></div><p>No cases on record. If you have an issue, click "File a Complaint".</p></div>`;
+      initIcons(); return;
+    }
+    container.innerHTML = `
+      <div class="card"><div class="table-wrap"><table>
+        <thead><tr><th>Case ID</th><th>Title</th><th>Type</th><th>Incident Date</th><th>Status</th><th>Filed On</th></tr></thead>
+        <tbody>${data.cases.map(c => `
+          <tr>
+            <td><code style="font-size:0.72rem;background:var(--surface-2);padding:2px 5px;border-radius:4px">${c.case_id}</code></td>
+            <td style="font-weight:500;color:var(--text)">${c.case_title}</td>
+            <td>${c.case_type}</td>
+            <td>${formatDate(c.incident_date)}</td>
+            <td><span class="badge ${statusColors[c.status]||'badge-gray'}">${c.status}</span></td>
+            <td>${formatDate(c.created_at)}</td>
+          </tr>
+        `).join('')}</tbody>
+      </table></div></div>
+    `;
+  }
+
+  document.getElementById('complaint-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const body = { case_title: document.getElementById('cp-title').value.trim(), case_type: document.getElementById('cp-type').value, incident_date: document.getElementById('cp-date').value, description: document.getElementById('cp-desc').value.trim() };
+    if (!body.case_title || !body.incident_date || !body.description) { showToast('Please fill all required fields.', 'error'); return; }
+    const data = await apiFetch('/api/my-cases', 'POST', body);
+    if (data.success) { showToast(data.message, 'success'); closeModal('complaint-modal'); this.reset(); loadMyCases(); } else { showToast(data.message, 'error'); }
+  });
+
+  async function init() {
+    const user = await loadSidebarUser();
+    if (!user) return;
+    initIcons();
+    document.getElementById('cp-date').value = new Date().toISOString().slice(0,10);
+    loadMyCases();
+    if (window.location.pathname === '/my-cases/new') openModal('complaint-modal');
+  }
+  init();
+</script>
+</body>
+</html>
